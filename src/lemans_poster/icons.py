@@ -101,7 +101,7 @@ GENERIC = {"accident", "moteur", "transmission", "mécanique", "électricité", 
            "distance insuffisante"}
 OF_LABEL = {lab: k for k, labs in CATEGORIES.items() for lab in labs}
 
-LEGEND = [("win", "vainqueur"), ("nc", "non classée"), ("dnf", "abandon, cause inconnue"),
+LEGEND = [("win", "vainqueur"), ("nc", "non classée"), ("dnf", "abandon"),
           ("acc", "accident"), ("fatal", "mortel"),
           ("meca", "moteur, boîte"), ("feu", "incendie"), ("eau", "refroidissement"),
           ("huile", "huile"), ("essence", "carburant"), ("elec", "électricité"),
