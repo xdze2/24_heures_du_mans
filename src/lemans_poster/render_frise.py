@@ -69,7 +69,9 @@ KM_MAX = 5600.0
 FACT_END = W - M             # le texte d'une ligne s'arrête là
 FACT_LINES = 1               # les faits tiennent sur la 2e ligne de la course
 START_W = 0.4                # épaisseur de la ligne de départ (0 km) et de la hampe
-CHECK = 0.75                 # côté d'une case du drapeau à damier (0 km)
+FLAG_UP = 1.8                # le drapeau dépasse d'autant le haut de « départ »
+CHECK = BIG_CAP / 3          # côté d'une case du drapeau à damier (0 km) : 3 cases de haut,
+                             # la hauteur de « départ »
 
 # Tout découle du pas vertical des voitures (le même pour toutes les courses) : une ligne
 # contient exactement STACK_H voitures, ou STACK_LOW pour les premières courses (peu de
@@ -619,7 +621,7 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
         # sous un filet, centrée dans sa ligne ; le mois éventuel à sa droite
         if BIG_CAP > R - 0.8:
             svg.warnings.append(f"grande année trop haute pour la ligne ({R:.2f} mm)")
-        svg.line(M, y, W - M, y, stroke=INK, width=0.12)
+        svg.line(M, y, W - M, y, stroke=INK, width=GRID_W)
         disp(svg, YEAR_X, y + (R + BIG_CAP) / 2, str(race.year), BIG_CAP, anchor="end")
         if mois:
             mx0, mx1 = CH_X0 + 0.8, CH_X0 + 0.8 + tw(mois, s_sub, weight=700)
@@ -830,9 +832,6 @@ def draw_header(svg: Svg, races: list[Race], lines: list[tuple[str, str]]) -> No
     draw_legend(svg, races, lx, ly, lh)
     if pcap < hc * 0.5:
         svg.warnings.append(f"sous-titre écrasé : capitales de {pcap:.1f} mm")
-    # filet sous l'en-tête, arrêté avant le tracé du circuit
-    yl = M + HEADER - 2
-    svg.line(M, yl, circuit_left(yl) - 2.0, yl, stroke=INK, width=0.5)
 
 
 CIRC_FS = 2.6                # corps des noms des virages, posés lettre à lettre le long du tracé
@@ -935,36 +934,47 @@ def draw_circuit(svg: Svg, x: float, y: float, h: float) -> float:
     return w
 
 
-AXIS_DY = 1.5                # ligne de base des étiquettes de l'axe, au-dessus du graphique
+AXIS_DY = 1.0                # ligne de base des étiquettes, au-dessus de l'axe
                              # (laisse passer le jambage du p de « départ »)
+AXIS_W = 0.3                 # épaisseur de l'axe horizontal et des graduations
+TICK_MAJOR = (AXIS_DY + BIG_CAP) / 2   # graduation des 1 000 km : mi-hauteur des chiffres
+TICK_MINOR = 1.0             # graduation des 500 km, vers le bas (les étiquettes des
+                             # 1 000 km arrivent jusqu'à elle)
+GRID_W = 0.12                # filets de la grille : verticaux (tous les 1 000 km) et des grandes années
+TICK_GAP = 0.8               # entre une graduation et son étiquette (alignée à gauche)
 
 
 def draw_axis(svg: Svg, y_top: float, y_bot: float) -> None:
+    """Axe des abscisses en haut du graphique (la grille est tracée par draw_grid) : trait
+    horizontal, graduations tous les 500 km (montantes aux 1 000 km) ; aux 1 000 km,
+    étiquette posée sur l'axe à droite de la graduation, borne (ou drapeau) à sa gauche."""
+    svg.line(M, y_top, km_x(KM_MAX), y_top, stroke=INK, width=AXIS_W)
     for km in range(0, int(KM_MAX) + 1, 500):
         x = km_x(km)
         major = km % 1000 == 0
         if km == 0:                                # ligne de départ : trait noir épais
-            svg.line(x, y_top, x, y_bot, stroke=INK, width=START_W)
+            svg.line(x, y_top - TICK_MAJOR, x, y_bot, stroke=INK, width=START_W)
         else:
-            svg.line(x, y_top, x, y_bot, stroke=RULE, width=0.25 if major else 0.12,
-                     dash=None if major else "0.6 0.8")
-        if major:                                  # en haut seulement
+            svg.line(x, y_top - TICK_MAJOR if major else y_top, x,
+                     y_top if major else y_top + TICK_MINOR, stroke=INK, width=AXIS_W)
+        if major:
             if km:
-                borne(svg, x, y_top - AXIS_DY - BORNE_H, km)
+                borne(svg, x - TICK_GAP - BORNE_W / 2, y_top - AXIS_DY - BORNE_H)
+                disp(svg, x + TICK_GAP, y_top - AXIS_DY, f"{nb(km)} km", BIG_CAP)
             else:                                  # à 0 km, le drapeau tient lieu de borne
-                disp(svg, x + 5 * CHECK + 0.9, y_top - AXIS_DY, "départ", BIG_CAP)
-    svg.text(M, y_top - 1.2, "ANNÉE", 1.9, weight=700, fill=INK2, spacing=0.15)
+                draw_flag(svg, x - TICK_GAP - 0.15, y_top)
+                disp(svg, x + TICK_GAP, y_top - AXIS_DY, "départ", BIG_CAP)
+    svg.text(M, y_top - AXIS_DY, "ANNÉE", 1.9, weight=700, fill=INK2, spacing=0.15)
 
 
-# borne kilométrique : texte (« 1 000 km ») de la taille des grandes années, borne de
-# même hauteur
+# borne kilométrique, à gauche de la graduation des 1 000 km : de la hauteur des étiquettes
 BORNE_H = BIG_CAP
 BORNE_W, BORNE_CAP = BORNE_H * 0.62, BORNE_H * 0.33
 
 
-def borne(svg: Svg, x: float, y0: float, km: int) -> None:
+def borne(svg: Svg, x: float, y0: float) -> None:
     """Borne kilométrique (sommet rouge arrondi, corps blanc), centrée sur x, son sommet
-    en y0 ; la distance est écrite à sa droite."""
+    en y0."""
     x0, x1, yb, yc = x - BORNE_W / 2, x + BORNE_W / 2, y0 + BORNE_H, y0 + BORNE_CAP
     rr = BORNE_W * 0.4
 
@@ -975,22 +985,40 @@ def borne(svg: Svg, x: float, y0: float, km: int) -> None:
     svg.add(f'<path d="{top(yb)}" fill="{BG}"/>')
     svg.add(f'<path d="{top(yc)}" fill="{RED}"/>')
     svg.add(f'<path d="{top(yb)}" fill="none" stroke="{INK}" stroke-width="0.15"/>')
-    disp(svg, x1 + 0.9, yb, f"{nb(km)} km", BIG_CAP)
+
+
+GRID_CLEAR = 1.5             # blanc entre un filet de la grille et le texte d'une ligne
+
+
+def draw_grid(svg: Svg, rows: list[tuple[float, float, float]]) -> None:
+    """Grille verticale tous les 1 000 km, interrompue là où elle croiserait le texte :
+    rows donne, pour chaque ligne, (haut, hauteur, abscisse où commence son texte)."""
+    for km in range(1000, int(KM_MAX) + 1, 1000):
+        x = km_x(km)
+        y0 = None                              # début du tronçon en cours
+        for y, h, x_text in rows + [(rows[-1][0] + rows[-1][1], 0.0, -1.0)]:
+            if x < x_text - GRID_CLEAR:
+                y0 = y if y0 is None else y0
+            elif y0 is not None:
+                svg.line(x, y0, x, y, stroke=INK, width=GRID_W)
+                y0 = None
 
 
 def draw_flag(svg: Svg, x: float, y: float) -> None:
-    """Drapeau à damier en haut de la ligne 0 km : hampe en x, posée sur y."""
+    """Drapeau à damier en haut de la ligne 0 km, flottant vers la gauche (comme les bornes,
+    à gauche de la graduation) : hampe en x, posée sur l'axe en y."""
     cols, rows = 5, 3
-    top = y - 4.3
-    svg.line(x, y - 0.8, x, top, stroke=INK, width=0.3)   # détachée de la ligne de départ
-    for i in range(cols):
+    top = y - AXIS_DY - BIG_CAP - FLAG_UP      # drapeau levé : on voit la hampe dessous
+    svg.line(x, y, x, top, stroke=INK, width=0.3)
+    xp = x - 0.15                              # bord du drapeau contre la hampe
+    for i in range(cols):                      # i : rang de la colonne depuis la hampe
         for j in range(rows):
             # léger ondoiement : chaque colonne descend un peu, selon un sinus
             dy = 0.35 * math.sin(i / (cols - 1) * math.pi)
-            svg.rect(x + 0.15 + i * CHECK, top + 0.1 + j * CHECK + dy, CHECK, CHECK,
+            svg.rect(xp - (i + 1) * CHECK, top + 0.1 + j * CHECK + dy, CHECK, CHECK,
                      INK if (i + j) % 2 == 0 else BG)
-    svg.add(f'<path d="M{x + 0.15:.2f} {top + 0.1:.2f} ' + "".join(
-        f"L{x + 0.15 + (i + 1) * CHECK:.2f} "
+    svg.add(f'<path d="M{xp:.2f} {top + 0.1:.2f} ' + "".join(
+        f"L{xp - (i + 1) * CHECK:.2f} "
         f"{top + 0.1 + 0.35 * math.sin(i / (cols - 1) * math.pi):.2f} " for i in range(cols))
         + f'V{top + 0.1 + rows * CHECK:.2f}" fill="none" stroke="{INK}" stroke-width="0.08"/>')
 
@@ -1055,7 +1083,7 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
     draw_header(svg, races, [(str(held[0].year), "toutes les courses"),
                              (str(held[-1].year), "toutes les voitures")])
 
-    top = M + HEADER + 3.5 + 2.5           # place pour les bornes kilométriques
+    top = M + HEADER + 3.5 + 2.5           # place pour les étiquettes de l'axe
     bottom = H - M - FOOTER - 1.5
     rows = rows_of(races)
     facts = curated()
@@ -1113,9 +1141,10 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
             svg.rect(M, y, W - 2 * M, h, BAND)
     draw_axis(svg, top, bottom)
     x_label = aligned(held, g)
+    draw_grid(svg, [(y, h, x_label[rs[0].year] if k == "race" else W)
+                    for (k, rs), (y, h) in zip(rows, ys)])
     names = first_names(held, g, x_label)
     gaps = [x_label[r.year] - label_x(r, g) for r in held]
-    draw_flag(svg, CH_X0, top)
 
     n = 0
     for (k, rs), (y, h) in zip(rows, ys):
