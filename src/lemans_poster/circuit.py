@@ -10,15 +10,15 @@ CREDIT = "tracé du circuit : Will Pittenger, Wikimedia Commons (CC BY-SA 3.0)"
 # Boîte englobante du chemin (x, y, largeur, hauteur), dans ses propres unités
 BBOX = (-344.145, 47.722, 1310.96, 925.135)
 
-# Repères : (nom, x, y en fractions de la boîte, ancrage, décalage dx, dy en mm,
-# « along » = texte posé le long de la ligne droite des Hunaudières)
+# Repères : (nom, x, y en fractions de la boîte : point du tracé le plus proche où le nom
+# est centré, sur une partie droite à côté du virage, côté : +1 au-dessus du tracé dans le sens de lecture, -1 en dessous)
 LANDMARKS = [
-    ("Tertre Rouge", 0.03, 0.68, "start", 1.6, 0.6, False),
-    ("Hunaudières", 0.42, 0.39, "middle", -0.6, -1.5, True),
-    ("Mulsanne", 0.93, 0.0, "end", -1.8, 4.6, False),
-    ("Arnage", 0.86, 0.64, "end", -1.8, 0.8, False),
-    ("Porsche", 0.6, 0.84, "middle", 0.0, -1.4, False),
-    ("Dunlop", 0.2, 1.0, "middle", 0.0, 2.6, False),
+    ("Tertre Rouge", 0.17, 0.54, -1),
+    ("Hunaudières", 0.42, 0.39, 1),
+    ("Mulsanne", 0.87, 0.045, -1),
+    ("Arnage", 0.80, 0.71, 1),
+    ("Porsche", 0.6, 0.84, 1),
+    ("Dunlop", 0.2, 1.0, -1),
 ]
 # Ligne droite des Hunaudières (pour l'angle du texte), en fractions de la boîte
 STRAIGHT = ((0.08, 0.61), (0.69, 0.13))
@@ -98,3 +98,21 @@ D = (
     "-0.0625,2.37573 -0.27584,1.77758 -2.10171,3.39239 -3.69632,3.7432 -14.425599,3.17363 "
     "-29.731828,4.4632 -44.536178,7.04889 z"
 )
+
+
+def points(steps: int = 8) -> list[tuple[float, float]]:
+    """Points du tracé, dans les unités du chemin : D n'a que « m », « c » relatifs et « z »,
+    chaque courbe de Bézier est échantillonnée en steps segments."""
+    nums = [float(t) for t in D.replace(",", " ").replace("m", " ").replace("c", " ")
+            .replace("z", " ").split()]
+    x, y = nums[0], nums[1]
+    out = [(x, y)]
+    for i in range(2, len(nums) - 5, 6):
+        x1, y1, x2, y2, x3, y3 = (v + (x if j % 2 == 0 else y)
+                                  for j, v in enumerate(nums[i:i + 6]))
+        for k in range(1, steps + 1):
+            t = k / steps
+            a, b, c, d = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t ** 2, t ** 3
+            out.append((a * x + b * x1 + c * x2 + d * x3, a * y + b * y1 + c * y2 + d * y3))
+        x, y = x3, y3
+    return out
