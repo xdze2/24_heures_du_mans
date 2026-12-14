@@ -30,10 +30,14 @@ Le dossier `data/` n'est pas versionné.
 
 ## Mise en page de la frise
 
-- Une seule hauteur de ligne pour toutes les courses, calculée pour remplir la page ;
-  tailles de voitures et de textes en découlent (jamais sous 6 pt).
+- Une seule taille de voiture pour toutes les courses, calculée pour remplir la page ;
+  tailles des textes en découlent (jamais sous 6 pt).
 - Les voitures sont empilées par 3 au plus, dans l'ordre d'arrivée, au plus près de leur
-  distance réelle (programmation dynamique, `pack`).
+  distance réelle (programmation dynamique, `pack`). Les premières courses qui le
+  permettent (`fits_low` : voitures à moins de 6 mm de leur distance, texte sur une seule
+  ligne) sont en lignes basses, à 2 voitures par colonne ; les grandes années restent
+  pleines. Comme cela agrandit les voitures, le choix est refait jusqu'à ce qu'il ne change
+  plus.
 - Le texte du vainqueur commence à 2 cm à droite du record de distance établi jusque-là
   (`aligned`) : la ligne des textes raconte les records, et finit verticale. Les deux
   vainqueurs hors norme qui la repousseraient le plus (1967, 1971) n'y comptent pas :
