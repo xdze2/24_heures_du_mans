@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40">
+<defs><clipPath id="v1972-c"><path d="M3,32 L3,22.5 Q4,20 10,20 L35,20 Q40,15.5 46,15.8 L50,19.2 L56,19.2 L59.5,16.8 L61,19 Q73,19.5 85,22 Q95,24 97,28.5 L96,32.5 L3,32.5 Z"/></clipPath></defs>
+<path d="M3,32 L3,22.5 Q4,20 10,20 L35,20 Q40,15.5 46,15.8 L50,19.2 L56,19.2 L59.5,16.8 L61,19 Q73,19.5 85,22 Q95,24 97,28.5 L96,32.5 L3,32.5 Z" fill="#1554b0"/>
+<g clip-path="url(#v1972-c)"><path d="M0,27.5 H100 V29 H0Z" fill="#f2f2f2"/></g>
+<ellipse cx="54" cy="19.5" rx="4.8" ry="1.2" fill="#151a1f"/><circle cx="53.4" cy="17" r="2.2" fill="#f2f2f2" stroke="#1b1b1b" stroke-width="0.5"/>
+<path d="M3,32 L3,22.5 Q4,20 10,20 L35,20 Q40,15.5 46,15.8 L50,19.2 L56,19.2 L59.5,16.8 L61,19 Q73,19.5 85,22 Q95,24 97,28.5 L96,32.5 L3,32.5 Z" fill="none" stroke="#1b1b1b" stroke-width="0.9" stroke-linejoin="round"/>
+<circle cx="22" cy="29.4" r="6.6" fill="#1b1b1b"/><circle cx="22" cy="29.4" r="3.3" fill="#a7a7a7"/><circle cx="71" cy="29.4" r="6.6" fill="#1b1b1b"/><circle cx="71" cy="29.4" r="3.3" fill="#a7a7a7"/>
+<circle cx="39" cy="25.5" r="4.3" fill="#fff" stroke="#1b1b1b" stroke-width="0.5"/><text x="39" y="27.8" font-family="Ubuntu Sans" font-weight="800" font-size="6.4" text-anchor="middle" fill="#1b1b1b">15</text>
+</svg>

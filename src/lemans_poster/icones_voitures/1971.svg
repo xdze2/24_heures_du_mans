@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40">
+<defs><clipPath id="v1971-c"><path d="M4,32 L4,22 L10,18.8 L30,17.5 Q38,13.2 47,13.2 Q55,13.2 61,17.6 Q75,20.5 87,23.6 Q96,26.5 96.5,30 L95.5,33 L4,33 Z"/></clipPath></defs>
+<path d="M4,32 L4,22 L10,18.8 L30,17.5 Q38,13.2 47,13.2 Q55,13.2 61,17.6 Q75,20.5 87,23.6 Q96,26.5 96.5,30 L95.5,33 L4,33 Z" fill="#f2f3f5"/>
+<g clip-path="url(#v1971-c)"><g fill="none" stroke-width="1.5"><path d="M60,10 L50,40" stroke="#0d2c6c"/><path d="M62,10 L52,40" stroke="#41a4e0"/><path d="M64,10 L54,40" stroke="#d71f2b"/><path d="M0,21 H30" stroke="#0d2c6c"/><path d="M0,22.6 H30" stroke="#41a4e0"/><path d="M0,24.2 H30" stroke="#d71f2b"/></g></g>
+<path d="M35,17.8 Q40,14.6 47,14.6 Q53,14.6 57,17.8 Z" fill="#2c3440"/>
+<path d="M4,32 L4,22 L10,18.8 L30,17.5 Q38,13.2 47,13.2 Q55,13.2 61,17.6 Q75,20.5 87,23.6 Q96,26.5 96.5,30 L95.5,33 L4,33 Z" fill="none" stroke="#1b1b1b" stroke-width="0.9" stroke-linejoin="round"/>
+<circle cx="17" cy="29.2" r="6.8" fill="#1b1b1b"/><circle cx="17" cy="29.2" r="3.4" fill="#a7a7a7"/><circle cx="65" cy="29.2" r="6.8" fill="#1b1b1b"/><circle cx="65" cy="29.2" r="3.4" fill="#a7a7a7"/>
+<circle cx="39" cy="26" r="4.3" fill="#fff" stroke="#1b1b1b" stroke-width="0.5"/><text x="39" y="28.3" font-family="Ubuntu Sans" font-weight="800" font-size="6.4" text-anchor="middle" fill="#1b1b1b">22</text>
+</svg>

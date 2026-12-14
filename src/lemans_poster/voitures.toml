@@ -1,0 +1,18 @@
+# Choix forcés et cadrages pour les photos des voitures victorieuses.
+#   fichier = "File:…"          image Commons à utiliser à la place du choix automatique
+#   cadre = [x0, y0, x1, y1]     cadrage de la planche de référence (fractions de l'image)
+
+[1959]
+cadre = [0.06, 0.18, 0.94, 0.75]
+
+[1970]
+cadre = [0.03, 0.34, 0.94, 0.70]
+
+[1984]
+cadre = [0.26, 0.58, 0.96, 0.88]
+
+[1988]
+cadre = [0.02, 0.05, 1.0, 0.98]
+
+[1991]
+cadre = [0.10, 0.12, 0.82, 0.95]
