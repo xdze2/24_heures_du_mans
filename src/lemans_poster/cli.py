@@ -8,7 +8,7 @@ from pathlib import Path
 
 from .data import fetch, load
 from .flags import fetch_flags
-from .render import render
+from . import render, render_frise
 
 
 def main() -> None:
@@ -18,6 +18,9 @@ def main() -> None:
     sub.add_parser("fetch", help="télécharger les CSV bruts")
     b = sub.add_parser("build", help="générer l'affiche (SVG, PDF, aperçu PNG)")
     b.add_argument("--no-pdf", action="store_true")
+    b.add_argument("--layout", choices=["colonnes", "frise"], default="frise")
+    b.add_argument("--fonts", choices=list(render_frise.FONTSETS), default="alfa",
+                   help="jeu de polices (mise en page frise)")
     b.add_argument("--dpi", type=int, default=72, help="résolution de l'aperçu PNG")
     a = p.parse_args()
 
@@ -30,19 +33,22 @@ def main() -> None:
 
     out = a.data / "out"
     out.mkdir(parents=True, exist_ok=True)
-    svg, warnings = render(load(raw), a.data / "flags")
-    svg_path = out / "affiche.svg"
+    mod = render_frise if a.layout == "frise" else render
+    render_frise.use_fonts(a.fonts)
+    svg, warnings = mod.render(load(raw), a.data / "flags")
+    stem = f"affiche-{a.layout}" + (f"-{a.fonts}" if a.layout == "frise" else "")
+    svg_path = out / f"{stem}.svg"
     svg_path.write_text(svg, encoding="utf-8")
     for w in warnings:
         print("·", w)
     print(f"→ {svg_path}")
 
-    png = out / "apercu.png"
+    png = out / f"apercu-{stem[8:]}.png"
     subprocess.run(["inkscape", str(svg_path), "--export-type=png", f"--export-dpi={a.dpi}",
                     "-o", str(png)], check=True, capture_output=True)
     print(f"→ {png}")
     if not a.no_pdf:
-        pdf = out / "affiche.pdf"
+        pdf = out / f"{stem}.pdf"
         subprocess.run(["inkscape", str(svg_path), "--export-type=pdf", "--export-text-to-path",
                         "-o", str(pdf)], check=True, capture_output=True)
         print(f"→ {pdf}")

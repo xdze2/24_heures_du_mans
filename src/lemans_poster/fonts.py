@@ -45,3 +45,20 @@ def text_width(text: str, size: float, family: str = "Ubuntu Sans", weight: int 
                italic: bool = False, condensed: bool = True) -> float:
     """Largeur en unités du document (mm) pour une taille de police `size` (mm)."""
     return _font(family, weight, italic, condensed).getlength(text) * size / _REF
+
+
+@lru_cache
+def cap_ratio(family: str, weight: int = 400) -> float:
+    """Hauteur des capitales / taille de police (pour aligner des tailles différentes)."""
+    f = _font(family, weight, False, False)
+    top, bottom = f.getbbox("H")[1], f.getbbox("H")[3]
+    return (bottom - top) / _REF
+
+
+def font_face(family: str) -> str:
+    """Règle @font-face avec la police intégrée (base64) : le SVG s'affiche partout,
+    même là où la police n'est pas installée."""
+    import base64
+    data = base64.b64encode(open(_path(family), "rb").read()).decode()
+    return (f"@font-face {{ font-family: '{family}'; "
+            f"src: url(data:font/ttf;base64,{data}) format('truetype'); }}")
