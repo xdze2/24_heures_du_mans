@@ -1,0 +1,165 @@
+# Anecdotes affichées sur la 3e ligne de chaque course.
+# Une entrée par année : texte court (≈ 100 caractères max), source, et statut de vérification.
+# `verifie = false` : rédigé de mémoire, à confirmer avec la source avant impression.
+# Les faits calculables (1re victoire d'un constructeur, records…) sont générés
+# automatiquement par auto_facts.py et n'ont pas besoin d'être ici.
+
+[1923]
+texte = "Première édition, organisée par l'Automobile Club de l'Ouest sur des routes non goudronnées."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1923"
+verifie = false
+
+[1925]
+texte = "Naissance du « départ type Le Mans » : les pilotes traversent la piste en courant vers leur voiture."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1925"
+verifie = false
+
+[1927]
+texte = "Carambolage à Maison Blanche : la Bentley « Old Number 7 », endommagée, gagne quand même."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1927"
+verifie = false
+
+[1939]
+texte = "Dernière course avant dix ans d'interruption."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1939"
+verifie = false
+
+[1949]
+texte = "Luigi Chinetti conduit presque toute la course et offre à Ferrari sa première victoire."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1949"
+verifie = false
+
+[1950]
+texte = "Louis Rosier conduit presque seul : son fils Jean-Louis ne fait que deux tours."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1950"
+verifie = false
+
+[1952]
+texte = "Pierre Levegh, seul au volant de sa Talbot, casse dans la dernière heure alors qu'il menait."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1952"
+verifie = false
+
+[1953]
+texte = "Premier succès d'une voiture équipée de freins à disque."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1953"
+verifie = false
+
+[1955]
+texte = "Pire drame du sport automobile : la Mercedes de Levegh fauche le public, plus de 80 morts."
+source = "https://fr.wikipedia.org/wiki/Catastrophe_des_24_Heures_du_Mans_1955"
+verifie = false
+
+[1956]
+texte = "Course repoussée à fin juillet, le temps de reconstruire les stands après le drame de 1955."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1956"
+verifie = false
+
+[1959]
+texte = "Carroll Shelby, futur père de la Cobra, gagne avec Aston Martin."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1959"
+verifie = false
+
+[1966]
+texte = "Arrivée groupée des Ford : la victoire revient à McLaren et Amon, pas à Miles et Hulme."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1966"
+verifie = false
+
+[1967]
+texte = "Dan Gurney asperge le podium de champagne : une tradition est née."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1967"
+verifie = false
+
+[1968]
+texte = "Course décalée à fin septembre à cause des événements de Mai 68."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1968"
+verifie = false
+
+[1969]
+texte = "Ickx rejoint sa voiture en marchant pour protester contre le départ… et gagne d'une centaine de mètres."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1969"
+verifie = false
+
+[1970]
+texte = "Steve McQueen filme la course pour son long-métrage « Le Mans »."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1970"
+verifie = false
+
+[1972]
+texte = "Graham Hill devient le seul pilote à réunir Monaco, Indianapolis et Le Mans."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1972"
+verifie = false
+
+[1979]
+texte = "L'acteur Paul Newman termine 2e sur une Porsche 935."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1979"
+verifie = false
+
+[1980]
+texte = "Jean Rondeau gagne au volant d'une voiture qui porte son nom : un exploit unique."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1980"
+verifie = false
+
+[1983]
+texte = "Neuf Porsche parmi les dix premières."
+source = "données lemans24 (classement 1983)"
+verifie = true
+
+[1988]
+texte = "Jaguar met fin à 7 ans de règne Porsche. Une WM-Peugeot est chronométrée à 405 km/h."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1988"
+verifie = false
+
+[1990]
+texte = "Deux chicanes coupent désormais la ligne droite des Hunaudières, longue de 6 km."
+source = "https://fr.wikipedia.org/wiki/Circuit_des_24_Heures_du_Mans"
+verifie = false
+
+[1991]
+texte = "Seule victoire d'un moteur rotatif, et première d'un constructeur japonais."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1991"
+verifie = false
+
+[1995]
+texte = "La McLaren F1, une GT de série, gagne sous la pluie pour sa première participation."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1995"
+verifie = false
+
+[1999]
+texte = "Les Mercedes CLR s'envolent : l'une passe par-dessus les arbres, Mercedes se retire."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1999"
+verifie = false
+
+[2006]
+texte = "Première victoire d'un moteur diesel."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2006"
+verifie = false
+
+[2012]
+texte = "Première victoire d'une voiture hybride."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2012"
+verifie = false
+
+[2016]
+texte = "La Toyota de tête s'immobilise à moins de 4 minutes de l'arrivée."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2016"
+verifie = false
+
+[2018]
+texte = "Fernando Alonso fait partie de l'équipage vainqueur."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2018"
+verifie = false
+
+[2020]
+texte = "Course à huis clos, en septembre, à cause de la pandémie de Covid-19."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2020"
+verifie = false
+
+[2021]
+texte = "Courue en août ; débuts de la catégorie Hypercar."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2021"
+verifie = false
+
+[2023]
+texte = "Édition du centenaire : Ferrari gagne 58 ans après sa précédente victoire."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2023"
+verifie = false
