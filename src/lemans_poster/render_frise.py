@@ -16,7 +16,7 @@ from .data import Entry, Race, marque_of, surname
 from . import circuit
 from .faits import auto_tags, curated, extras
 from .flags import flag_symbols
-from .icons import GENERIC, LEGEND, OF_LABEL, icon, icon_symbols
+from .icons import GENERIC, GOLD, LEGEND, OF_LABEL, icon, icon_symbols
 from .fonts import cap_ratio, font_face
 from .render import INK, Svg, nb, on_color, tw
 
@@ -159,6 +159,8 @@ def ink_on_light(c: str) -> str:
 
 BADGE = 0.95                 # taille des icônes (bord droit de la voiture), en mm
 WIN_BADGE = 2.5              # le trophée du vainqueur, en multiple d'une icône
+WIN_RING = 0.26              # liseré or de sa pastille (1 px à 96 dpi), en mm
+WIN_TILT = 15                # inclinaison du trophée, en degrés
 BADGE_IN = 0.1               # l'icône rentre d'autant dans sa voiture (mm)
 BADGE_HALO = 0.5             # rayon de sa pastille blanche, en côtés d'icône
 
@@ -186,7 +188,11 @@ def badge(svg: Svg, x: float, y: float, key: str | None,
     s = badge_size(size)
     if key == "win" and row:
         tx, ty, s = trophy_at(x, y, size, row)
-        svg.add(icon(key, tx, ty, s, halo=True))
+        # pastille blanche cerclée d'or, trophée penché
+        svg.add(f'<circle cx="{tx:.2f}" cy="{ty:.2f}" r="{s * 0.58:.2f}" fill="#ffffff" '
+                f'stroke="{GOLD}" stroke-width="{WIN_RING:.2f}"/>')
+        svg.add(f'<g transform="rotate({WIN_TILT} {tx:.2f} {ty:.2f})">'
+                + icon(key, tx, ty, s) + "</g>")
         return
     svg.add(icon(key, x + w / 2 - BADGE_IN, y - h / 4, s, halo=BADGE_HALO))
 
@@ -208,8 +214,8 @@ CODE_K = 0.74                # corps des codes, en hauteur de voiture (le même 
 
 
 @lru_cache
-def _code_font() -> ImageFont.FreeTypeFont:
-    path = subprocess.run(["fc-match", "-f", "%{file}", "DejaVu Sans:style=Condensed Bold"],
+def _code_font(style: str = "Condensed Bold") -> ImageFont.FreeTypeFont:
+    path = subprocess.run(["fc-match", "-f", "%{file}", f"DejaVu Sans:style={style}"],
                           capture_output=True, text=True).stdout.strip()
     return ImageFont.truetype(path, 1000)
 
@@ -490,7 +496,7 @@ def slot_of(cy: float, g: Grid) -> int:
 
 
 def label_spot(g: Grid, cars: Cars, placed: list[Spot], e: Entry, x: float, cy: float,
-               text: str, x_end: float, italic: bool) -> Spot | None:
+               width: float, x_end: float) -> Spot | None:
     """Place d'une étiquette à droite de la voiture : avant la voiture suivante du même
     étage (ou avant l'étiquette du vainqueur, qui commence en x_end), et pas au-dessus
     ni au-dessous d'une étiquette déjà posée (le texte est plus haut qu'un étage)."""
@@ -499,7 +505,7 @@ def label_spot(g: Grid, cars: Cars, placed: list[Spot], e: Entry, x: float, cy: 
     x0 = x + w / 2 + (badge_size(g.car) * BADGE_HALO - BADGE_IN + 0.15 if icon_of(e) else 0.35)
     nxt = [xx for _, xx, c in cars if xx > x and slot_of(c, g) == slot]
     x1 = (min(nxt) - w / 2 - 0.4) if nxt else x_end - 1.5
-    x2 = x0 + tw(text, REASON_FS, italic=italic)
+    x2 = x0 + width
     if x2 <= x1 and not any(abs(sl - slot) <= 1 and xa < x2 and x0 < xb
                             for sl, xa, xb in placed):
         return slot, x0, x2
@@ -522,7 +528,7 @@ def first_names(races: list[Race], g: Grid, x_label: dict[int, float]) -> dict[i
             m = marque_of(e.chassis)
             if e is r.winner or not is_rare(m) or m in seen or m.upper() == code(m).upper():
                 continue
-            spot = label_spot(g, cars, placed, e, x, cy, m, x_label[r.year], italic=False)
+            spot = label_spot(g, cars, placed, e, x, cy, name_width(m, g), x_label[r.year])
             if spot:
                 placed.append(spot)
                 seen.add(m)
@@ -535,15 +541,29 @@ def draw_labels(svg: Svg, y: float, g: Grid, cars: Cars, x_end: float,
     """Noms des marques rares (voir first_names), puis causes d'abandon là où il reste
     de la place."""
     placed: list[Spot] = []
-    todo = [(e, x, cy, marque_of(e.chassis), False) for e, x, cy in cars if id(e) in names]
-    todo += [(e, x, cy, raison(e), True) for e, x, cy in cars
+    todo = [(e, x, cy, marque_of(e.chassis), True) for e, x, cy in cars if id(e) in names]
+    todo += [(e, x, cy, raison(e), False) for e, x, cy in cars
              if raison(e) and raison(e) not in GENERIC]   # sinon rien de plus que l'icône
-    for e, x, cy, text, italic in todo:
-        spot = label_spot(g, cars, placed, e, x, cy, text, x_end, italic)
-        if spot:
-            placed.append(spot)
-            svg.text(spot[1], y + cy + REASON_FS * 0.26, text, REASON_FS, italic=italic,
-                     fill=INK2 if italic else INK)
+    for e, x, cy, text, is_name in todo:
+        width = name_width(text, g) if is_name else tw(text, REASON_FS, italic=True)
+        spot = label_spot(g, cars, placed, e, x, cy, width, x_end)
+        if not spot:
+            continue
+        placed.append(spot)
+        if is_name:              # comme le code des puces, en maigre et gris
+            fs = g.car[1] * CODE_K
+            family, stretch = CODE_FONT
+            svg.add(f'<text x="{spot[1]:.2f}" y="{y + cy + fs * 0.36:.2f}" fill="{INK2}" '
+                    f"style=\"font-family:'{family}';font-size:{fs:.2f}px;font-weight:400;"
+                    f'font-stretch:{stretch}">{escape(text)}</text>')
+        else:
+            svg.text(spot[1], y + cy + REASON_FS * 0.26, text, REASON_FS, italic=True,
+                     fill=INK2)
+
+
+def name_width(name: str, g: Grid) -> float:
+    """Largeur du nom d'une marque, écrit comme le code des puces mais en maigre."""
+    return _code_font("Condensed").getlength(name) * g.car[1] * CODE_K / 1000
 
 
 def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
