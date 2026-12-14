@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40">
-<defs><clipPath id="v1988-c"><path d="M2.5,33 L2.5,23 L14,20.6 L36,20 Q44,14.8 53,14.6 Q60,14.7 65.5,18.8 Q81,21.8 91.5,25.5 Q97,28.5 97,32 L96,33.5 L2.5,33.5 Z"/></clipPath></defs>
-<path d="M2.5,33 L2.5,23 L14,20.6 L36,20 Q44,14.8 53,14.6 Q60,14.7 65.5,18.8 Q81,21.8 91.5,25.5 Q97,28.5 97,32 L96,33.5 L2.5,33.5 Z" fill="#f4f2ec"/>
-<g clip-path="url(#v1988-c)"><path d="M0,27 H100 V40 H0Z" fill="#5e2b6b"/><path d="M0,26 H100 V27 H0Z" fill="#e7b416"/><path d="M84,23 L100,25 L100,40 L80,40Z" fill="#5e2b6b"/></g>
-<path d="M41,19.6 Q46,16 53,16 Q58.5,16 62,18.9 Z" fill="#2c3440"/><path d="M1.5,15.4 L14,16.2 L14,18.4 L4.5,18.2 L4.5,23.5 L1.5,23.5 Z" fill="#5e2b6b" stroke="#1b1b1b" stroke-width="0.5"/>
-<path d="M2.5,33 L2.5,23 L14,20.6 L36,20 Q44,14.8 53,14.6 Q60,14.7 65.5,18.8 Q81,21.8 91.5,25.5 Q97,28.5 97,32 L96,33.5 L2.5,33.5 Z" fill="none" stroke="#1b1b1b" stroke-width="0.9" stroke-linejoin="round"/>
-<circle cx="30" cy="30" r="6" fill="#1b1b1b"/><circle cx="30" cy="30" r="3.0" fill="#c9a64a"/><circle cx="80" cy="30" r="6" fill="#1b1b1b"/><circle cx="80" cy="30" r="3.0" fill="#c9a64a"/><path d="M21.5,33.3 Q22,26 30,25.8 Q38,26 38.5,33.3 Z" fill="#5e2b6b" stroke="#1b1b1b" stroke-width="0.6"/>
-<circle cx="50" cy="23.6" r="4.3" fill="#fff" stroke="#1b1b1b" stroke-width="0.5"/><text x="50" y="25.900000000000002" font-family="Ubuntu Sans" font-weight="800" font-size="6.4" text-anchor="middle" fill="#1b1b1b">2</text>
-</svg>

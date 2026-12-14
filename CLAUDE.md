@@ -28,6 +28,6 @@ ne doit apparaître dans les avertissements.
 ## Données
 
 - `data/` n'est pas versionné (`lemans-poster fetch` pour le recréer).
-- `faits.toml` et `voitures.toml` sont versionnés et édités à la main.
+- `faits.toml` est versionné et édité à la main.
 - `images/apercu.png` : aperçu actuel pour le README (copie de `data/out/apercu-frise.png`) ;
   `images/apercu_v0.png` : première version, gardée pour l'historique.

@@ -18,8 +18,6 @@ uv sync
 uv run lemans-poster fetch            # CSV bruts dans data/raw/, drapeaux dans data/flags/
 uv run lemans-poster build            # data/out/affiche-frise.svg, .pdf, apercu-frise.png
 uv run lemans-poster tuiles-a4        # l'affiche en 4 pages A4 (impression d'essai)
-uv run lemans-poster voitures         # photos des voitures victorieuses (Wikimedia Commons)
-uv run lemans-poster voitures-ref     # planches de référence pour dessiner les icônes
 ```
 
 `build --layout colonnes` produit l'ancienne mise en page (v0). `build` affiche aussi des
@@ -50,7 +48,6 @@ Le dossier `data/` n'est pas versionné.
 - Étiquettes automatiques (1re victoire, records, 1er vainqueur d'un pays) : calculées dans `faits.py`.
 - Faits secondaires (doublés/triplés, débuts des futurs vainqueurs, écart au 2e, partants/classés) : `faits.extras`, affichés seulement s'il reste de la place sur la ligne.
 - Tracé du circuit : Will Pittenger, Wikimedia Commons (CC BY-SA 3.0), dans `circuit.py`.
-- Photos des voitures : Wikimedia Commons, licences libres (choix forcés dans `voitures.toml`).
 
 ## Organisation
 
@@ -64,4 +61,3 @@ Le dossier `data/` n'est pas versionné.
 - `flags.py` : drapeaux des pilotes.
 - `circuit.py` : tracé du circuit de la Sarthe.
 - `tuiles.py` : découpe A2 → 4 × A4.
-- `voitures.py` / `voitures.toml` / `icones_voitures/` : photos et icônes des voitures victorieuses.
