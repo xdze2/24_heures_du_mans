@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .data import fetch, load
 from .flags import fetch_flags
+from .tuiles import tile_a4
 from . import render, render_frise
 
 
@@ -16,6 +17,8 @@ def main() -> None:
     p.add_argument("--data", type=Path, default=Path("data"), help="dossier de données")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("fetch", help="télécharger les CSV bruts")
+    t = sub.add_parser("tuiles-a4", help="découper le PDF A2 en 4 pages A4 (impression d'essai)")
+    t.add_argument("--layout", choices=["colonnes", "frise"], default="frise")
     b = sub.add_parser("build", help="générer l'affiche (SVG, PDF, aperçu PNG)")
     b.add_argument("--no-pdf", action="store_true")
     b.add_argument("--layout", choices=["colonnes", "frise"], default="frise")
@@ -30,6 +33,12 @@ def main() -> None:
         return
 
     out = a.data / "out"
+    if a.cmd == "tuiles-a4":
+        pdf, a4 = out / f"affiche-{a.layout}.pdf", out / f"affiche-{a.layout}-a4.pdf"
+        tile_a4(pdf, a4)
+        print(f"→ {a4}")
+        return
+
     out.mkdir(parents=True, exist_ok=True)
     mod = render_frise if a.layout == "frise" else render
     svg, warnings = mod.render(load(raw), a.data / "flags")
