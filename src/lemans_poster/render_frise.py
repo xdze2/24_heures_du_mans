@@ -225,7 +225,10 @@ def badge_size(size: tuple[float, float] = CAR) -> float:
 
 
 CODE_FONT = ("DejaVu Sans", "condensed")    # codes des voitures : lisible en tout petit
-CODE_K = 0.74                # corps des codes, en hauteur de voiture (le même pour tous)
+CODE_K = 0.74                # corps des codes de 3 lettres, et corps minimal, en hauteur de voiture
+CODE_CAP = 0.72              # capitales des codes de 1 ou 2 lettres, en hauteur de voiture
+CODE_SX = 0.75               # code serré au plus à tant, puis son corps diminue (jusqu'à CODE_K)
+CODE_PAD = 0.05              # jour à gauche et à droite du code dans sa puce (mm)
 
 
 @lru_cache
@@ -233,6 +236,12 @@ def _code_font(style: str = "Condensed Bold") -> ImageFont.FreeTypeFont:
     path = subprocess.run(["fc-match", "-f", "%{file}", f"DejaVu Sans:style={style}"],
                           capture_output=True, text=True).stdout.strip()
     return ImageFont.truetype(path, 1000)
+
+
+@lru_cache
+def _code_cap() -> float:
+    """Hauteur des capitales de la police des codes, en corps."""
+    return -_code_font().getbbox("H", anchor="ls")[1] / 1000
 
 
 def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, float] = CAR,
@@ -252,16 +261,21 @@ def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, f
         return
     txt = on_color(c)
     cd = code(marque)
-    fs = h * CODE_K                # même corps pour tous les codes
-    pad = 0.18
+    pad = CODE_PAD
     # avec icône : le texte s'arrête au bord de la pastille blanche (voir badge, icon)
     room = (w / 2 - BADGE_IN - BADGE_HALO * badge_size(size)) - (x0 + pad - x) - 0.05 \
-        if left else w - 0.25
-    # trop large : on serre les lettres (échelle horizontale), sans changer leur hauteur
-    sx = min(1.0, room / (_code_font().getlength(cd) * fs / 1000))
+        if left else w - 2 * pad
+    # 1 ou 2 lettres : capitales à CODE_CAP de la hauteur ; trop large, le code est serré
+    # jusqu'à CODE_SX puis son corps diminue, sans descendre sous celui des codes de 3
+    # lettres (h × CODE_K), qui sont seulement serrés
+    ln = _code_font().getlength(cd) / 1000
+    fs = h * CODE_K
+    if len(cd) <= 2:
+        fs = max(fs, min(h * CODE_CAP / _code_cap(), room / (ln * CODE_SX)))
+    sx = min(1.0, room / (ln * fs))
     family, stretch = CODE_FONT
     tx, anchor = (x0 + pad, "start") if left else (x, "middle")
-    svg.add(f'<text transform="translate({tx:.2f} {y + fs * 0.36:.2f}) scale({sx:.3f} 1)" '
+    svg.add(f'<text transform="translate({tx:.2f} {y + fs * _code_cap() / 2:.2f}) scale({sx:.3f} 1)" '
             f'text-anchor="{anchor}" fill="{txt}" '
             f"style=\"font-family:'{family}';font-size:{fs:.2f}px;font-weight:700;"
             f'font-stretch:{stretch}">{escape(cd)}</text>')
