@@ -48,14 +48,20 @@ MIN_FONT = 2.12              # 6 pt : plus petite taille de texte
 MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.",
         "nov.", "déc."]
 
-BIG_X = M                    # année repère (tous les 5 ans), en gros
-BIG_CAP = 7.0               # déborde volontairement sur les lignes voisines
-YEAR_X = M + 28.0            # année + mois, en petit, à chaque ligne (à 5 mm de la grande)
-CH_X0 = M + 43.0             # graphique : 0 km (3 mm d'air après le mois le plus long)
+# Une seule colonne pour l'année, alignée à droite sur YEAR_X : en gros pour les années
+# repères (tous les 5 ans), tenant dans sa ligne ; sinon en petit,
+# avec dessous le mois quand la course n'a pas eu lieu en juin (pour une grande année, le
+# mois passe juste après la ligne de départ, à condition qu'aucune voiture n'y soit).
+BIG_CAP = 4.2                # tient dans une ligne (voir draw_row)
+BIG_W = max(tw(str(y), BIG_CAP / cap_ratio(DISPLAY), family=DISPLAY)
+            for y in range(1920, 2030, 5))
+YEAR_X = M + BIG_W
+CH_X0 = YEAR_X + 2.5                     # graphique : 0 km
 CH_X1 = W - M - 95.0
 KM_MAX = 5600.0
 FACT_END = W - M             # le texte d'une ligne s'arrête là
 FACT_LINES = 1               # les faits tiennent sur la 2e ligne de la course
+START_W = 0.4                # épaisseur de la ligne de départ (0 km) et de la hampe
 CHECK = 0.75                 # côté d'une case du drapeau à damier (0 km)
 
 # Tout découle de la hauteur d'une ligne (la même pour toutes les courses) : elle contient
@@ -463,24 +469,32 @@ def draw_reasons(svg: Svg, y: float, g: Grid, cars: list[tuple[Entry, float, flo
 
 def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
              tags: list[str], more: list[tuple[int, str]], bg: str, x0: float,
-             x_end: float) -> None:
+             x_end: float, big: bool) -> None:
     R = g.row
-    mid = y + R / 2
     w = race.winner
     # tailles de texte d'après la hauteur de ligne
     s_main = g.size(0.40)          # année, voiture
     s_sub = g.size(0.36)           # mois, distance, équipage, faits
     cap = 0.70                     # hauteur de capitales / corps, à peu près
-    base = mid + s_main * cap / 2
-    if race.year % 5 == 0:
-        # calée en haut de sa ligne, sous un filet, et débordant vers le bas
-        svg.line(M, y, W - M, y, stroke=INK, width=0.12)
-        disp(svg, BIG_X, y + 0.9 + BIG_CAP, str(race.year), BIG_CAP)
-    yw = tw(str(race.year), s_main, weight=700)
-    svg.text(YEAR_X, base, str(race.year), s_main, weight=700)
+    y1, y2 = y + R * 0.25 + s_main * cap / 2, y + R * 0.75 + s_sub * cap / 2
     m = int(race.date[5:7])
-    svg.text(YEAR_X + yw + 0.6, base, MOIS[m - 1], s_sub, fill=INK2 if m == 6 else ACCENT,
-             weight=400 if m == 6 else 700)
+    mois = MOIS[m - 1] if m != 6 else None
+    if big:
+        # sous un filet, centrée dans sa ligne ; le mois éventuel à sa droite
+        if BIG_CAP > R - 0.8:
+            svg.warnings.append(f"grande année trop haute pour la ligne ({R:.2f} mm)")
+        svg.line(M, y, W - M, y, stroke=INK, width=0.12)
+        disp(svg, YEAR_X, y + (R + BIG_CAP) / 2, str(race.year), BIG_CAP, anchor="end")
+        if mois:
+            mx0, mx1 = CH_X0 + 0.8, CH_X0 + 0.8 + tw(mois, s_sub, weight=700)
+            if any(x - g.car[0] / 2 < mx1 + 0.5 for _, x, _ in stacks(race, g)):
+                svg.warnings.append(f"{race.year} : pas de place pour le mois")
+            svg.text(mx0, y2, mois, s_sub, fill=ACCENT, weight=700, halo=bg)
+    else:
+        # sur la ligne du vainqueur ; dessous, le mois
+        svg.text(YEAR_X, y1, str(race.year), s_main, weight=700, anchor="end")
+        if mois:
+            svg.text(YEAR_X, y2, mois, s_sub, fill=ACCENT, weight=700, anchor="end")
 
     # voitures, colonne par colonne de haut en bas ; le vainqueur par-dessus
     cars = stacks(race, g)
@@ -497,7 +511,6 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
     draw_reasons(svg, y, g, cars, x0)
     car = w.chassis.replace('"', "")
     dist = f"{nb(w.distance)} km"
-    y1, y2 = y + R * 0.25 + s_main * cap / 2, y + R * 0.75 + s_sub * cap / 2
     svg.text(x0, y1, car, s_main, weight=700, halo=bg)
     x = x0 + tw(car, s_main, weight=700) + 1.2
     svg.text(x, y1, dist, s_sub, fill=INK2, halo=bg)
@@ -640,24 +653,54 @@ def draw_circuit(svg: Svg, x: float, y: float, h: float) -> float:
     return w
 
 
+AXIS_DY = 1.5                # ligne de base des étiquettes de l'axe, au-dessus du graphique
+                             # (laisse passer le jambage du p de « départ »)
+
+
 def draw_axis(svg: Svg, y_top: float, y_bot: float) -> None:
     for km in range(0, int(KM_MAX) + 1, 500):
         x = km_x(km)
         major = km % 1000 == 0
-        svg.line(x, y_top, x, y_bot, stroke=RULE, width=0.25 if major else 0.12,
-                 dash=None if major else "0.6 0.8")
-        if major:
-            lab = f"{nb(km)} km" if km else "0 km"
-            for yy in ((y_bot + 3.0,) if km == 0 else (y_top - 1.2, y_bot + 3.0)):
-                svg.text(x, yy, lab, MIN_FONT, fill=INK2, anchor="middle")
-    svg.text(BIG_X, y_top - 1.2, "ANNÉE", 1.9, weight=700, fill=INK2, spacing=0.15)
+        if km == 0:                                # ligne de départ : trait noir épais
+            svg.line(x, y_top, x, y_bot, stroke=INK, width=START_W)
+        else:
+            svg.line(x, y_top, x, y_bot, stroke=RULE, width=0.25 if major else 0.12,
+                     dash=None if major else "0.6 0.8")
+        if major:                                  # en haut seulement
+            if km:
+                borne(svg, x, y_top - AXIS_DY - BORNE_H, km)
+            else:                                  # à 0 km, le drapeau tient lieu de borne
+                disp(svg, x + 5 * CHECK + 0.9, y_top - AXIS_DY, "départ", BIG_CAP)
+    svg.text(M, y_top - 1.2, "ANNÉE", 1.9, weight=700, fill=INK2, spacing=0.15)
+
+
+# borne kilométrique : texte (« 1 000 km ») de la taille des grandes années, borne de
+# même hauteur
+BORNE_H = BIG_CAP
+BORNE_W, BORNE_CAP = BORNE_H * 0.62, BORNE_H * 0.33
+
+
+def borne(svg: Svg, x: float, y0: float, km: int) -> None:
+    """Borne kilométrique (sommet rouge arrondi, corps blanc), centrée sur x, son sommet
+    en y0 ; la distance est écrite à sa droite."""
+    x0, x1, yb, yc = x - BORNE_W / 2, x + BORNE_W / 2, y0 + BORNE_H, y0 + BORNE_CAP
+    rr = BORNE_W * 0.4
+
+    def top(y_end: float) -> str:
+        return (f"M{x0:.2f} {y_end:.2f}V{y0 + rr:.2f}Q{x0:.2f} {y0:.2f} {x0 + rr:.2f} {y0:.2f}"
+                f"H{x1 - rr:.2f}Q{x1:.2f} {y0:.2f} {x1:.2f} {y0 + rr:.2f}V{y_end:.2f}Z")
+
+    svg.add(f'<path d="{top(yb)}" fill="{BG}"/>')
+    svg.add(f'<path d="{top(yc)}" fill="{RED}"/>')
+    svg.add(f'<path d="{top(yb)}" fill="none" stroke="{INK}" stroke-width="0.15"/>')
+    disp(svg, x1 + 0.9, yb, f"{nb(km)} km", BIG_CAP)
 
 
 def draw_flag(svg: Svg, x: float, y: float) -> None:
     """Drapeau à damier en haut de la ligne 0 km : hampe en x, posée sur y."""
     cols, rows = 5, 3
     top = y - 4.3
-    svg.line(x, y, x, top, stroke=INK, width=0.3)
+    svg.line(x, y - 0.8, x, top, stroke=INK, width=0.3)   # détachée de la ligne de départ
     for i in range(cols):
         for j in range(rows):
             # léger ondoiement : chaque colonne descend un peu, selon un sinus
@@ -705,11 +748,12 @@ def zigzag(x0: float, x1: float, y: float, amp: float = 0.55, period: float = 2.
 def draw_gap(svg: Svg, y: float, h: float, years: list[Race]) -> None:
     """Années sans course : ligne brisée (rupture d'axe) sur toute la largeur."""
     mid = y + h / 2
-    svg.add(f'<path d="{zigzag(CH_X0 - 2, W - M, mid)}" fill="none" stroke="{RED}" '
-            f'stroke-width="0.25" stroke-linejoin="round"/>')
     a, b = years[0].year, years[-1].year
-    lab = str(a) if a == b else f"{a}–{str(b)[2:]}"
-    svg.text(YEAR_X, mid + 0.75, lab, 2.2, weight=700, fill=RED)
+    lab = str(a) if a == b else f"{a}–{b % 100:02d}"
+    zx = max(CH_X0 - 2, YEAR_X + 0.8)
+    svg.add(f'<path d="{zigzag(zx, W - M, mid)}" fill="none" stroke="{RED}" '
+            f'stroke-width="0.25" stroke-linejoin="round"/>')
+    svg.text(YEAR_X, mid + 0.75, lab, 2.2, weight=700, fill=RED, anchor="end")
     txt = CANCELLED.get(a, years[0].cancel_reason or "Pas de course")
     tx = CH_X0 + 3
     svg.rect(tx - 1.2, mid - 1.6, tw(txt, MIN_FONT, italic=True) + 2.4, 3.0, BG)
@@ -728,8 +772,8 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
     draw_header(svg, races, [(str(held[0].year), "toutes les courses"),
                              (str(held[-1].year), "toutes les voitures")])
 
-    top = M + HEADER + 3.5
-    bottom = H - M - FOOTER - 4
+    top = M + HEADER + 3.5 + 2.5           # place pour les bornes kilométriques
+    bottom = H - M - FOOTER - 1.5
     rows = rows_of(races)
     facts = curated()
     tags = auto_tags(races)
@@ -763,7 +807,8 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
         f = facts.get(r.year, {}).get("texte")
         under = y < box[3] + 1.0 and y + h > box[1] - 1.0
         draw_row(svg, y, g, r, f, tags.get(r.year, []), more.get(r.year, []),
-                 BAND if n % 2 else BG, x_label[r.year], box[0] - 2.5 if under else FACT_END)
+                 BAND if n % 2 else BG, x_label[r.year], box[0] - 2.5 if under else FACT_END,
+                 big=r.year % 5 == 0)
         n += 1
     draw_circuit(svg, box[0], box[1], CIRC_H)
     draw_footer(svg)
