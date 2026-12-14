@@ -34,10 +34,10 @@ Le dossier `data/` n'est pas versionné.
   tailles de voitures et de textes en découlent (jamais sous 6 pt).
 - Les voitures sont empilées par 3 au plus, dans l'ordre d'arrivée, au plus près de leur
   distance réelle (programmation dynamique, `pack`).
-- Le texte du vainqueur commence sur une courbe continue et presque droite d'une ligne à
-  l'autre, à 2 cm en moyenne de la puce du vainqueur (`aligned`) : elle suit ainsi
-  l'évolution de la distance maximale. Les deux records qui la repousseraient le plus
-  (1967, 1971) en sont libérés et dépassent.
+- Le texte du vainqueur commence à 2 cm à droite du record de distance établi jusque-là
+  (`aligned`) : la ligne des textes raconte les records, et finit verticale. Les deux
+  vainqueurs hors norme qui la repousseraient le plus (1967, 1971) n'y comptent pas :
+  leur texte est à 2 cm de leur propre puce.
 
 ## Sources
 

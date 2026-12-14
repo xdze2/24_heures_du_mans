@@ -312,10 +312,8 @@ def km_x(km: float) -> float:
     return CH_X0 + (CH_X1 - CH_X0) * km / KM_MAX
 
 
-TEXT_GAP = 20.0              # écart moyen visé entre la puce du vainqueur et son texte (mm)
-TEXT_MIN = 2.0               # écart minimal
-TEXT_STIFF = 1e5             # raideur de la courbe (pénalité de courbure, cf. smooth_above)
-TEXT_OUTLIERS = 2            # vainqueurs qui peuvent dépasser de la courbe (cf. aligned)
+TEXT_MIN = 20.0              # écart entre la puce du vainqueur et son texte (mm)
+TEXT_OUTLIERS = 2            # vainqueurs hors norme qui ne repoussent pas les textes suivants
 
 
 def label_x(race: Race, g: Grid) -> float:
@@ -324,86 +322,30 @@ def label_x(race: Race, g: Grid) -> float:
     return wx + g.car[0] / 2 + badge_size(g.car) * WIN_BADGE * 1.1 + 0.3
 
 
-def _solve(m: list[list[float]], v: list[float]) -> list[float]:
-    """Système linéaire (petit, dense) par élimination de Gauss."""
-    n = len(v)
-    m = [row[:] + [v[i]] for i, row in enumerate(m)]
-    for k in range(n):
-        p = max(range(k, n), key=lambda i: abs(m[i][k]))
-        m[k], m[p] = m[p], m[k]
-        for i in range(k + 1, n):
-            r = m[i][k] / m[k][k]
-            if r:
-                for j in range(k, n + 1):
-                    m[i][j] -= r * m[k][j]
-    x = [0.0] * n
-    for i in reversed(range(n)):
-        x[i] = (m[i][n] - sum(m[i][j] * x[j] for j in range(i + 1, n))) / m[i][i]
-    return x
-
-
-def smooth_above(a: list[float], target: float, lo: float,
-                 skip: frozenset[int] = frozenset()) -> tuple[list[float], dict[int, float]]:
-    """Courbe f proche de a + target, presque droite, jamais à moins de lo à droite de a
-    (sauf aux points de skip) : minimise Σ (f − a − target)² + TEXT_STIFF · Σ (Δ²f)² sous
-    f ≥ a + lo (ensemble actif : les points posés sur leur borne sont ajoutés ou retirés un
-    à un). Rend aussi, pour chaque point sur sa borne, sa poussée sur la courbe."""
-    n = len(a)
-    A = [[float(i == j) for j in range(n)] for i in range(n)]
-    for i in range(n - 2):
-        c = (1, -2, 1)
-        for u in range(3):
-            for v in range(3):
-                A[i + u][i + v] += TEXT_STIFF * c[u] * c[v]
-    b = [x + target for x in a]
-    low = [x + lo for x in a]
-    act: set[int] = set()
-    for _ in range(4 * n):
-        free = [i for i in range(n) if i not in act]
-        rhs = [b[i] - sum(A[i][j] * low[j] for j in act) for i in free]
-        f = low[:]
-        for i, x in zip(free, _solve([[A[i][j] for j in free] for i in free], rhs)):
-            f[i] = x
-        viol = [i for i in free if i not in skip and f[i] < low[i] - 1e-9]
-        if viol:
-            act.add(min(viol, key=lambda i: f[i] - low[i]))
-            continue
-        mu = {i: sum(A[i][j] * f[j] for j in range(n)) - b[i] for i in act}
-        drop = [i for i in act if mu[i] < -1e-9]
-        if not drop:
-            return f, mu
-        act.remove(min(drop, key=lambda i: mu[i]))
-    raise RuntimeError("smooth_above : pas de convergence")
+def record_line(a: list[float], skip: frozenset[int] = frozenset()) -> list[float]:
+    """Maximum courant de a (hors points de skip) : le record de distance jusque-là."""
+    m, out = float("-inf"), []
+    for i, x in enumerate(a):
+        if i not in skip:
+            m = max(m, x)
+        out.append(max(m, x))
+    return out
 
 
 def aligned(races: list[Race], g: Grid) -> dict[int, float]:
-    """Début du texte de chaque course : une courbe continue, presque droite d'une ligne
-    à l'autre, à TEXT_GAP en moyenne à droite du vainqueur (jamais moins de TEXT_MIN).
-    La cible locale est ajustée par dichotomie pour s'approcher de la moyenne ; si la
-    courbe est trop raide pour l'atteindre, la moyenne obtenue est plus grande.
+    """Début du texte de chaque course : à TEXT_MIN à droite de la plus longue distance
+    parcourue par un vainqueur jusque-là ; la ligne des textes raconte les records.
 
-    Les TEXT_OUTLIERS vainqueurs qui repoussent le plus la courbe en sont libérés (ce
-    sont les records de distance, 1967 et 1971) : leur texte dépasse, juste à droite de
-    leur puce, et la courbe suit l'évolution de la distance maximale."""
+    Les TEXT_OUTLIERS vainqueurs dont l'oubli rapproche le plus les textes de leurs
+    vainqueurs ne comptent pas comme records : leur texte est juste à droite de leur puce,
+    et les suivants ne sont pas repoussés."""
     a = [label_x(r, g) for r in races]
-
-    def fit(skip):
-        t0, t1 = TEXT_MIN - 150, TEXT_GAP
-        for _ in range(20):
-            t = (t0 + t1) / 2
-            f, mu = smooth_above(a, t, TEXT_MIN, skip)
-            if sum(x - y for x, y in zip(f, a)) / len(a) < TEXT_GAP:
-                t0 = t
-            else:
-                t1 = t
-        return f, mu
-
     skip: frozenset[int] = frozenset()
-    f, mu = fit(skip)
-    while len(skip) < TEXT_OUTLIERS and mu:
-        skip |= {max(mu, key=mu.get)}
-        f, mu = fit(skip)
-    return {r.year: max(x, y + TEXT_MIN) for r, x, y in zip(races, f, a)}
+    for _ in range(TEXT_OUTLIERS):
+        best = min((i for i in range(len(a)) if i not in skip),
+                   key=lambda i: sum(record_line(a, skip | {i})))
+        skip |= {best}
+    return {r.year: x + TEXT_MIN for r, x in zip(races, record_line(a, skip))}
 
 
 ORDER = {"cl": 0, "nc": 1, "dsq": 2, "dnf": 3, "acc": 4, "fatal": 5}
