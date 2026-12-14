@@ -55,6 +55,15 @@ Le dossier `data/` n'est pas versionné.
   `smooth_above`, `TEXT_STIFF`), sans jamais passer à moins de 2 mm de la puce du
   vainqueur. Les deux records hors norme qui la repousseraient le plus (1967, 1971) n'y
   comptent pas : leur texte peut dépasser de la courbe.
+- Code des puces : capitales à 72 % de la hauteur de la puce pour 1 ou 2 lettres
+  (`CODE_CAP`), serrées au plus à 75 % puis réduites (jamais sous `CODE_K`) quand une
+  icône prend la place ; 3 lettres au corps `CODE_K`.
+- Circuit en haut à droite, nord en haut, 70 mm de haut (`CIRC_H`), sur fond uni (le
+  texte des premières lignes s'arrête avant, `CIRC_CLEAR`) : tracé OSM dans le sens de la
+  course depuis la ligne de départ, noms des virages le long du tracé (`LANDMARKS` dans
+  `circuit.py` : extérieur ou intérieur de la boucle, décalage en mm), longueur, flèche
+  du nord et échelle de 1 km là où la boucle est la plus large. La légende se cale à
+  gauche du tracé.
 
 ## Sources
 
@@ -74,11 +83,11 @@ Le dossier `data/` n'est pas versionné.
 - `fonts.py` : mesure des textes avec les vraies polices.
 - `icons.py` : icônes vectorielles (issue de chaque voiture, vainqueur).
 - `flags.py` : drapeaux des pilotes.
-- `circuit.py` : tracé du circuit de la Sarthe.
+- `circuit.py` : tracé du circuit de la Sarthe d'après OpenStreetMap (`fetch`, `load`).
 - `tuiles.py` : découpe A2 → 4 × A4.
 
 ## Licence
 
 - Code : MIT (`LICENSE`).
-- Affiche : CC BY-NC-SA 4.0, sauf les éléments repris (tracé du circuit en CC BY-SA 3.0,
-  drapeaux en MIT) : voir `LICENSE-affiche.md`.
+- Affiche : CC BY-NC-SA 4.0, sauf les éléments repris (tracé du circuit : données
+  © contributeurs OpenStreetMap, ODbL ; drapeaux en MIT) : voir `LICENSE-affiche.md`.

@@ -5,6 +5,48 @@ Aperçu de l'affiche à chaque commit, du plus récent au plus ancien (régéné
 Cliquer sur une image pour la voir en grand. Les commits qui ne touchent que la documentation ou
 les images (19, 21) ne sont pas listés.
 
+## 29 · `cae46a6` · 2026-12-14
+
+Frise : faits sur l'évolution du règlement (capote levée en 1924, origine du départ type Le Mans en 1925, 14 h de conduite au plus par pilote en 1956, grille selon les chronos en 1963, départ lancé en 1971, Groupe C en 1982, cockpit fermé en 2014, LMGT3 en 2024), textes raccourcis pour ne chasser aucun fait calculé
+
+<a href="images/historique/29-cae46a6.png"><img src="images/historique/29-cae46a6.png" width="420" alt="Aperçu au commit cae46a6"></a>
+
+## 28 · `6b6b97a` · 2026-12-14
+
+Frise : légende « abandon » au lieu de « abandon, cause inconnue »
+
+<a href="images/historique/28-6b6b97a.png"><img src="images/historique/28-6b6b97a.png" width="420" alt="Aperçu au commit 6b6b97a"></a>
+
+## 27 · `91f21c1` · 2026-12-14
+
+Frise : circuit orienté nord en haut (70 mm), intérieur de la boucle couleur du fond, liseré 4 mm, noms des virages à l'extérieur ou à l'intérieur de la boucle, longueur, nord et échelle là où la boucle est la plus large, légende en 4 colonnes, « FIN DE COURSE » au lieu de « ISSUE DE LA VOITURE »
+
+<a href="images/historique/27-91f21c1.png"><img src="images/historique/27-91f21c1.png" width="420" alt="Aperçu au commit 91f21c1"></a>
+
+## 26 · `f6b36d9` · 2026-12-14
+
+Frise : tracé du circuit d'après OpenStreetMap (relation 2126739, fetch dans data/raw/osm-*.json), dans le sens de la course depuis la ligne de départ en damier posée en travers, longueur « 13 626 m » tirée d'OSM, flèche du sens de la course, flèche du nord et échelle de 1 km ; crédits OSM (ODbL) dans le README et la licence, Makefile
+
+<a href="images/historique/26-f6b36d9.png"><img src="images/historique/26-f6b36d9.png" width="420" alt="Aperçu au commit f6b36d9"></a>
+
+## 25 · `9fb88b9` · 2026-12-14
+
+Frise : codes des puces plus grands (capitales à 72 % de la hauteur pour 1 ou 2 lettres, serrées au plus à 75 % puis réduites jusqu'à l'ancien corps, 3 lettres inchangées), marge latérale réduite à 0,05 mm
+
+<a href="images/historique/25-9fb88b9.png"><img src="images/historique/25-9fb88b9.png" width="420" alt="Aperçu au commit 9fb88b9"></a>
+
+## 24 · `afe39be` · 2026-12-14
+
+Signature « Réalisé par xdze2 · 2026 · CC BY-NC-SA 4.0 » en bas à droite de l'affiche, licences (code MIT, affiche CC BY-NC-SA 4.0 hors éléments repris), section Licence du README
+
+<a href="images/historique/24-afe39be.png"><img src="images/historique/24-afe39be.png" width="420" alt="Aperçu au commit afe39be"></a>
+
+## 23 · `20bae60` · 2026-12-14
+
+Makefile (aperçu, PDF A2, 4 × A4 refaits quand le code ou les données changent), avertissement de tuiles-a4 si le PDF est plus ancien que le SVG, README, CLAUDE.md, historique et aperçu à jour (rendu de 4132006)
+
+*Aperçu inchangé par rapport au commit précédent.*
+
 ## 22 · `4132006` · 2026-12-14
 
 Frise : ligne des textes lissée (moindres carrés pénalisant la courbure, TEXT_STIFF 1e4) qui suit la ligne des records de distance avec retard, au moins 2 mm après la puce du vainqueur
