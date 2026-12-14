@@ -19,8 +19,6 @@ def main() -> None:
     b = sub.add_parser("build", help="générer l'affiche (SVG, PDF, aperçu PNG)")
     b.add_argument("--no-pdf", action="store_true")
     b.add_argument("--layout", choices=["colonnes", "frise"], default="frise")
-    b.add_argument("--fonts", choices=list(render_frise.FONTSETS), default="alfa",
-                   help="jeu de polices (mise en page frise)")
     b.add_argument("--dpi", type=int, default=72, help="résolution de l'aperçu PNG")
     a = p.parse_args()
 
@@ -34,9 +32,8 @@ def main() -> None:
     out = a.data / "out"
     out.mkdir(parents=True, exist_ok=True)
     mod = render_frise if a.layout == "frise" else render
-    render_frise.use_fonts(a.fonts)
     svg, warnings = mod.render(load(raw), a.data / "flags")
-    stem = f"affiche-{a.layout}" + (f"-{a.fonts}" if a.layout == "frise" else "")
+    stem = f"affiche-{a.layout}"
     svg_path = out / f"{stem}.svg"
     svg_path.write_text(svg, encoding="utf-8")
     for w in warnings:
