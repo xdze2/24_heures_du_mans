@@ -9,7 +9,7 @@ l'équipage et des faits marquants de l'édition.
 ![Aperçu de la frise](images/apercu.png)
 
 `images/apercu_v0.png` est la première version (mise en page en 3 colonnes), conservée
-pour mémoire.
+pour mémoire. [history.md](history.md) montre l'aperçu de l'affiche à chaque commit.
 
 ## Utilisation
 

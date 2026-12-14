@@ -1,0 +1,114 @@
+# Historique de l'affiche
+
+Aperçu de l'affiche à chaque commit, du plus récent au plus ancien (régénéré avec
+`lemans-poster build --no-pdf` sur chaque commit, avec les données actuelles de `data/`).
+Cliquer sur une image pour la voir en grand.
+
+## 18 · `d308c81` · 2026-12-14
+
+Frise : axe des km en haut du graphique (trait horizontal, graduations, étiquettes posées sur l'axe avec la borne à gauche), drapeau de départ plus grand flottant vers la gauche, grille des 1 000 km en filet plein interrompue au droit des textes, sans filet sous l'en-tête
+
+<a href="images/historique/18-d308c81.png"><img src="images/historique/18-d308c81.png" width="420" alt="Aperçu au commit d308c81"></a>
+
+## 17 · `f78e9da` · 2026-12-14
+
+Frise : sous-titre centré entre le titre et la légende, noms des virages posés lettre à lettre le long du tracé, lignes brisées des années sans course moins hautes
+
+<a href="images/historique/17-f78e9da.png"><img src="images/historique/17-f78e9da.png" width="420" alt="Aperçu au commit f78e9da"></a>
+
+## 16 · `7e527d3` · 2026-12-14
+
+Frise : ligne des textes lissée avec retard (TEXT_LAG 0.9) au lieu du maximum courant, filet noir autour du trophée du vainqueur
+
+<a href="images/historique/16-7e527d3.png"><img src="images/historique/16-7e527d3.png" width="420" alt="Aperçu au commit 7e527d3"></a>
+
+## 15 · `5bd253c` · 2026-12-14
+
+Frise : lignes basses (2 voitures par colonne, texte sur une ligne) pour les premières courses, voitures agrandies
+
+<a href="images/historique/15-5bd253c.png"><img src="images/historique/15-5bd253c.png" width="420" alt="Aperçu au commit 5bd253c"></a>
+
+## 14 · `376a4e1` · 2026-12-14
+
+Voitures victorieuses : photos Commons, planches de référence, premières icônes SVG
+
+*Aperçu inchangé par rapport au commit précédent.*
+
+## 13 · `810d4f9` · 2026-12-14
+
+Frise : texte du vainqueur aligné sur le record de distance précédent (marge de 2 cm), sans les deux records hors norme
+
+<a href="images/historique/13-810d4f9.png"><img src="images/historique/13-810d4f9.png" width="420" alt="Aperçu au commit 810d4f9"></a>
+
+## 12 · `ff247f1` · 2026-12-14
+
+Frise : en-tête justifié (années et phrases de même largeur), légende en cinq colonnes au-dessus du circuit, filet arrêté avant le circuit
+
+<a href="images/historique/12-ff247f1.png"><img src="images/historique/12-ff247f1.png" width="420" alt="Aperçu au commit ff247f1"></a>
+
+## 11 · `a7faf45` · 2026-12-14
+
+Frise : texte du vainqueur sur une courbe presque droite, README et CLAUDE.md
+
+<a href="images/historique/11-a7faf45.png"><img src="images/historique/11-a7faf45.png" width="420" alt="Aperçu au commit a7faf45"></a>
+
+## 10 · `c50155f` · 2026-12-14
+
+Frise : trophée cerclé d'or et penché, noms des marques dans la police des puces
+
+<a href="images/historique/10-c50155f.png"><img src="images/historique/10-c50155f.png" width="420" alt="Aperçu au commit c50155f"></a>
+
+## 09 · `c598fd3` · 2026-12-14
+
+Frise : puces plus grandes (3 par colonne), codes lisibles, noms des marques rares
+
+<a href="images/historique/09-c598fd3.png"><img src="images/historique/09-c598fd3.png" width="420" alt="Aperçu au commit c598fd3"></a>
+
+## 08 · `a452355` · 2026-12-14
+
+Frise : une seule colonne pour l'année, bornes kilométriques, ligne de départ
+
+<a href="images/historique/08-a452355.png"><img src="images/historique/08-a452355.png" width="420" alt="Aperçu au commit a452355"></a>
+
+## 07 · `adef896` · 2026-12-14
+
+Commande tuiles-a4 : l'affiche A2 en 4 pages A4 pour l'impression d'essai
+
+*Aperçu inchangé par rapport au commit précédent.*
+
+## 06 · `26eccaf` · 2026-12-14
+
+Frise : texte du vainqueur à côté de sa puce, faits au cas par cas
+
+<a href="images/historique/06-26eccaf.png"><img src="images/historique/06-26eccaf.png" width="420" alt="Aperçu au commit 26eccaf"></a>
+
+## 05 · `fdfaef5` · 2026-12-14
+
+Frise : icônes d'issue sur les puces, codes plus lisibles
+
+<a href="images/historique/05-fdfaef5.png"><img src="images/historique/05-fdfaef5.png" width="420" alt="Aperçu au commit fdfaef5"></a>
+
+## 04 · `6be75d4` · 2026-12-14
+
+Frise : rangement à ordre conservé, lignes de hauteur unique
+
+<a href="images/historique/04-6be75d4.png"><img src="images/historique/04-6be75d4.png" width="420" alt="Aperçu au commit 6be75d4"></a>
+
+## 03 · `9f193e8` · 2026-12-14
+
+Frise : piles de 3 tours, lignes à hauteur variable, années repères
+
+<a href="images/historique/03-9f193e8.png"><img src="images/historique/03-9f193e8.png" width="420" alt="Aperçu au commit 9f193e8"></a>
+
+## 02 · `8733641` · 2026-12-14
+
+Mise en page « frise » : une ligne par édition, essaim des voitures
+
+<a href="images/historique/02-8733641.png"><img src="images/historique/02-8733641.png" width="420" alt="Aperçu au commit 8733641"></a>
+
+## 01 · `7afb9d3` · 2026-12-14
+
+Affiche A2 des 24 Heures du Mans : première version
+
+<a href="images/historique/01-7afb9d3.png"><img src="images/historique/01-7afb9d3.png" width="420" alt="Aperçu au commit 7afb9d3"></a>
+
