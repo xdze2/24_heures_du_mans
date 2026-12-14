@@ -60,7 +60,8 @@ _MARQUES = [
     ("Matra", "Matra"), ("Mirage", "Mirage"), ("Renault", "Renault-Alpine"),
     ("Rondeau", "Rondeau"), ("Sauber", "Sauber-Mercedes"), ("Mazda", "Mazda"),
     ("Peugeot", "Peugeot"), ("McLaren", "McLaren"), ("BMW", "BMW"), ("Audi", "Audi"),
-    ("Toyota", "Toyota"),
+    ("Toyota", "Toyota"), ("De Cadenet", "De Cadenet"), ("De Tomaso", "De Tomaso"),
+    ("Du Pont", "Du Pont"), ("BR Engineering", "BR Engineering"),
 ]
 
 

@@ -122,11 +122,13 @@ def icon_symbols() -> str:
     return "".join(out)
 
 
-def icon(key: str, x: float, y: float, size: float, halo: bool = False) -> str:
+def icon(key: str, x: float, y: float, size: float, halo: bool | float = False) -> str:
     """Icône `key` centrée en (x, y), de `size` mm de côté ; avec `halo`, posée sur une
-    pastille blanche qui la détache de ce qu'elle recouvre."""
+    pastille blanche qui la détache de ce qu'elle recouvre (halo : True, ou son rayon en
+    côtés d'icône)."""
     s = size
-    bg = (f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{s * 0.58:.2f}" fill="#ffffff"/>'
+    k = 0.58 if halo is True else halo           # rayon de la pastille, en côtés d'icône
+    bg = (f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{s * k:.2f}" fill="#ffffff"/>'
           if halo else "")
     return (bg + f'<use xlink:href="#ic-{key}" x="{x - s / 2:.2f}" y="{y - s / 2:.2f}" '
             f'width="{s:.2f}" height="{s:.2f}"/>')
