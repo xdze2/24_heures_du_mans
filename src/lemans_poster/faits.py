@@ -6,7 +6,7 @@ import tomllib
 from collections import Counter
 from importlib import resources
 
-from .data import Race, surname
+from .data import Race, marque_of, surname
 
 PAYS = {
     "ARG": "argentin", "AUS": "australien", "AUT": "autrichien", "BEL": "belge",
@@ -79,3 +79,58 @@ def auto_tags(races: list[Race]) -> dict[int, list[str]]:
             tags[y].append(f"record de distance, tenu jusqu'en {until}")
 
     return tags
+
+
+# --- Faits « de remplissage » : affichés seulement s'il reste de la place -------------
+# (priorité, texte) : plus la priorité est petite, plus le fait passe tôt.
+def de(nom: str, article: str = "") -> str:
+    """« de Porsche », « d'Alfa Romeo », « de la Jaguar », « de l'Alfa Romeo 8C »."""
+    voyelle = nom[:1].upper() in "AEIOUYÉ"
+    if article:
+        return f"de l'{nom}" if voyelle else f"de {article} {nom}"
+    return f"d'{nom}" if voyelle else f"de {nom}"
+
+
+def extras(races: list[Race]) -> dict[int, list[tuple[int, str]]]:
+    """Faits secondaires calculés : doublés/triplés, débuts des futurs vainqueurs
+    (constructeurs et modèles), écart à l'arrivée."""
+    held = [r for r in races if not r.cancelled]
+    out: dict[int, list[tuple[int, str]]] = {r.year: [] for r in held}
+
+    for r in held:
+        top = [marque_of(e.chassis) for e in r.classified[:3]]
+        if len(top) == 3 and len(set(top)) == 1:
+            out[r.year].append((1, f"triplé {top[0]}"))
+        elif len(top) >= 2 and top[0] == top[1]:
+            out[r.year].append((3, f"doublé {top[0]}"))
+
+    # débuts d'un constructeur ou d'un modèle qui gagnera plus tard
+    first_m: dict[str, int] = {}
+    first_c: dict[str, int] = {}
+    for r in held:
+        for e in r.starters:
+            first_m.setdefault(marque_of(e.chassis), r.year)
+            first_c.setdefault(e.chassis, r.year)
+    win_m: dict[str, int] = {}
+    win_c: dict[str, int] = {}
+    for r in held:
+        win_m.setdefault(r.marque, r.year)
+        win_c.setdefault(r.winner.chassis, r.year)
+    for m, y in win_m.items():
+        d = first_m[m]
+        if d < y and d > held[0].year:
+            out[d].append((2, f"débuts {de(m)}, vainqueur en {y}"))
+    for c, y in win_c.items():
+        d = first_c[c]
+        if y - d >= 2:           # l'année d'avant : sans intérêt
+            out[d].append((2, f"débuts {de(c, 'la')}, victorieuse en {y}"))
+
+    for r in held:
+        c = r.classified
+        if len(c) > 1 and c[0].laps is not None and c[1].laps is not None:
+            gap = c[0].laps - c[1].laps
+            if gap == 0:
+                out[r.year].append((3, "le 2e finit dans le même tour"))
+            elif gap >= 10:
+                out[r.year].append((3, f"{gap} tours d'avance sur le 2e"))
+    return out

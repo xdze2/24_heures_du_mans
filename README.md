@@ -18,6 +18,7 @@ Le dossier `data/` n'est pas versionné.
 - Résultats : [gdsotirov/lemans24](https://github.com/gdsotirov/lemans24) (`races.csv`, `circuits.csv`, `results_in.csv`).
 - Anecdotes : `src/lemans_poster/faits.toml`, rédigées à partir de Wikipédia, à vérifier (`verifie = false`).
 - Étiquettes automatiques (1re victoire, records, 1er vainqueur d'un pays) : calculées dans `faits.py`.
+- Faits secondaires (doublés/triplés, débuts des futurs vainqueurs, écart au 2e, partants/classés) : `faits.extras`, affichés seulement s'il reste de la place sur la ligne.
 
 ## Organisation
 

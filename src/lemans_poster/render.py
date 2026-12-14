@@ -118,7 +118,7 @@ class Svg:
                  f'stroke="{stroke}" stroke-width="{width}"{d}/>')
 
     def text(self, x, y, s, size, family=SANS, weight=400, fill=INK, italic=False,
-             condensed=True, anchor="start", spacing=0.0, raw=False) -> None:
+             condensed=True, anchor="start", spacing=0.0, raw=False, halo=None) -> None:
         style = [f"font-family:'{family}'", f"font-size:{size:.2f}px", f"font-weight:{weight}"]
         if italic:
             style.append("font-style:italic")
@@ -126,6 +126,9 @@ class Svg:
             style.append("font-stretch:condensed")
         if spacing:
             style.append(f"letter-spacing:{spacing}px")
+        if halo:                 # contour de la couleur du fond, sous le texte
+            style.append(f"paint-order:stroke;stroke:{halo};stroke-width:{size * 0.22:.2f}px;"
+                         "stroke-linejoin:round")
         body = s if raw else escape(s)
         self.add(f'<text x="{x:.2f}" y="{y:.2f}" text-anchor="{anchor}" fill="{fill}" '
                  f'style="{";".join(style)}">{body}</text>')
