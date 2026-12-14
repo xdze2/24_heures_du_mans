@@ -169,6 +169,7 @@ def ink_on_light(c: str) -> str:
 BADGE = 0.95                 # taille des icônes (bord droit de la voiture), en mm
 WIN_BADGE = 2.5              # le trophée du vainqueur, en multiple d'une icône
 WIN_RING = 0.26              # liseré or de sa pastille (1 px à 96 dpi), en mm
+WIN_EDGE = 0.26              # filet noir autour du liseré or (1 px à 96 dpi), en mm
 WIN_TILT = 15                # inclinaison du trophée, en degrés
 BADGE_IN = 0.1               # l'icône rentre d'autant dans sa voiture (mm)
 BADGE_HALO = 0.5             # rayon de sa pastille blanche, en côtés d'icône
@@ -197,7 +198,9 @@ def badge(svg: Svg, x: float, y: float, key: str | None,
     s = badge_size(size)
     if key == "win" and row:
         tx, ty, s = trophy_at(x, y, size, row)
-        # pastille blanche cerclée d'or, trophée penché
+        # pastille blanche cerclée d'or puis d'un filet noir, trophée penché
+        svg.add(f'<circle cx="{tx:.2f}" cy="{ty:.2f}" r="{s * 0.58 + (WIN_RING + WIN_EDGE) / 2:.2f}" '
+                f'fill="none" stroke="{INK}" stroke-width="{WIN_EDGE:.2f}"/>')
         svg.add(f'<circle cx="{tx:.2f}" cy="{ty:.2f}" r="{s * 0.58:.2f}" fill="#ffffff" '
                 f'stroke="{GOLD}" stroke-width="{WIN_RING:.2f}"/>')
         svg.add(f'<g transform="rotate({WIN_TILT} {tx:.2f} {ty:.2f})">'
@@ -317,6 +320,7 @@ def km_x(km: float) -> float:
 
 TEXT_MIN = 20.0              # écart entre la puce du vainqueur et son texte (mm)
 TEXT_OUTLIERS = 2            # vainqueurs hors norme qui ne repoussent pas les textes suivants
+TEXT_LAG = 0.9               # part de l'avance de la ligne des textes gardée d'une course à l'autre
 
 
 def label_x(race: Race, g: Grid) -> float:
@@ -326,12 +330,15 @@ def label_x(race: Race, g: Grid) -> float:
 
 
 def record_line(a: list[float], skip: frozenset[int] = frozenset()) -> list[float]:
-    """Maximum courant de a (hors points de skip) : le record de distance jusque-là."""
+    """Maximum courant de a, avec retard : un record repousse la ligne, qui revient ensuite
+    vers a en gardant TEXT_LAG de son avance à chaque course. Les points de skip ne
+    repoussent pas la ligne (elle passe sur eux sans en tenir compte pour la suite)."""
     m, out = float("-inf"), []
     for i, x in enumerate(a):
+        line = x + TEXT_LAG * max(0.0, m - x)
+        out.append(line)
         if i not in skip:
-            m = max(m, x)
-        out.append(max(m, x))
+            m = line
     return out
 
 
