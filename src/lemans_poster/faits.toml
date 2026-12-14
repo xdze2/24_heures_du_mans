@@ -9,8 +9,13 @@ texte = "Première édition, organisée par l'Automobile Club de l'Ouest sur des
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1923"
 verifie = false
 
+[1924]
+texte = "Les cabriolets doivent rouler capote levée pendant 2 tours, contrôlée par les commissaires."
+source = "https://en.wikipedia.org/wiki/1924_24_Hours_of_Le_Mans"
+verifie = false
+
 [1925]
-texte = "Naissance du « départ type Le Mans » : les pilotes traversent la piste en courant vers leur voiture."
+texte = "Naissance du « départ type Le Mans » : les pilotes courent vers leur voiture et en lèvent la capote."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1925"
 verifie = false
 
@@ -50,13 +55,18 @@ source = "https://fr.wikipedia.org/wiki/Catastrophe_des_24_Heures_du_Mans_1955"
 verifie = false
 
 [1956]
-texte = "Course repoussée à fin juillet, le temps de reconstruire les stands après le drame de 1955."
+texte = "Repoussée à fin juillet après le drame de 1955 ; un pilote ne peut plus conduire plus de 14 h."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1956"
 verifie = false
 
 [1959]
 texte = "Carroll Shelby, futur père de la Cobra, gagne avec Aston Martin."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1959"
+verifie = false
+
+[1963]
+texte = "Grille selon les chronos, non plus la cylindrée."
+source = "https://en.wikipedia.org/wiki/24_Hours_of_Le_Mans"
 verifie = false
 
 [1966]
@@ -84,6 +94,11 @@ texte = "Steve McQueen filme la course pour son long-métrage « Le Mans »."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1970"
 verifie = false
 
+[1971]
+texte = "Départ lancé, fin du départ en courant."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans"
+verifie = false
+
 [1972]
 texte = "Graham Hill devient le seul pilote à réunir Monaco, Indianapolis et Le Mans."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1972"
@@ -97,6 +112,11 @@ verifie = false
 [1980]
 texte = "Jean Rondeau gagne au volant d'une voiture qui porte son nom : un exploit unique."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_1980"
+verifie = false
+
+[1982]
+texte = "Arrivée du Groupe C, à consommation limitée."
+source = "https://en.wikipedia.org/wiki/Group_C"
 verifie = false
 
 [1983]
@@ -139,6 +159,11 @@ texte = "Première victoire d'une voiture hybride."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2012"
 verifie = false
 
+[2014]
+texte = "Les prototypes LMP1 doivent désormais avoir un cockpit fermé."
+source = "https://en.wikipedia.org/wiki/24_Hours_of_Le_Mans"
+verifie = false
+
 [2016]
 texte = "La Toyota de tête s'immobilise à moins de 4 minutes de l'arrivée."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2016"
@@ -162,4 +187,9 @@ verifie = false
 [2023]
 texte = "Édition du centenaire : Ferrari gagne 58 ans après sa précédente victoire."
 source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans_2023"
+verifie = false
+
+[2024]
+texte = "La catégorie LMGT3, ouverte aux GT3 de série, remplace les LMGTE."
+source = "https://fr.wikipedia.org/wiki/24_Heures_du_Mans"
 verifie = false
