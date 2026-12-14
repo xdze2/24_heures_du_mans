@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from pathlib import Path
+from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
 from .data import Entry, Race, marque_of, surname
@@ -53,13 +54,15 @@ KM_MAX = 5600.0
 FACT_X = W - M - 54.5        # distance et faits marquants
 FACT_END = W - M
 
-CAR = (1.8, 0.95)            # voiture : rectangle (largeur, hauteur), vu de dessus
-PITCH = CAR[1] + 0.1        # pas vertical d'une pile
-LAPS_PER_COL = 3             # une colonne = 3 tours
-WIN_FRAME = 0.28             # cadre du vainqueur
-ROW_MIN = 4.6                # hauteur minimale d'une ligne (voiture + équipage)
-ROW_PAD = 0.35               # marge verticale autour de la plus haute pile
+# Tout découle de la hauteur d'une ligne (la même pour toutes les courses) : elle contient
+# exactement STACK_H voitures, et les textes sont dimensionnés d'après elle.
+STACK_H = 4                  # au plus STACK_H voitures par colonne
+CAR_RATIO = 1.6              # largeur / hauteur d'une voiture
+CHIP_GAP = 0.1               # jour entre deux voitures voisines
+ROW_PAD = 0.2                # marge en haut et en bas d'une ligne (place du cadre du vainqueur)
+WIN_FRAME = 0.2              # cadre du vainqueur, autour de sa voiture
 GAP_H = 2.4                  # ligne « pas de course »
+CAR = (2.4, 1.35)            # voiture de la légende
 
 ACCENT = RED
 OTHER = "#c5bcaa"
@@ -204,34 +207,83 @@ def km_x(km: float) -> float:
 ORDER = {"cl": 0, "nc": 1, "dsq": 2, "dnf": 3, "acc": 4, "fatal": 5}
 
 
-def stacks(race: Race) -> tuple[list[tuple[Entry, float, float]], float]:
-    """Voitures rangées en colonnes de LAPS_PER_COL tours, empilées de part et d'autre
-    de l'axe : vainqueur au centre, puis classées, puis abandons.
-    Renvoie ([(voiture, x, décalage vertical)], demi-hauteur occupée)."""
+@dataclass(frozen=True)
+class Grid:
+    """Géométrie commune à toutes les lignes, tirée de la hauteur de ligne."""
+    row: float                   # hauteur d'une ligne
+
+    @property
+    def pitch(self) -> float:    # pas vertical (une voiture + son jour)
+        return (self.row - 2 * ROW_PAD) / STACK_H
+
+    @property
+    def car(self) -> tuple[float, float]:
+        h = self.pitch - CHIP_GAP
+        return (h * CAR_RATIO, h)
+
+    @property
+    def col_dx(self) -> float:   # pas horizontal de la grille des colonnes
+        return self.car[0] + CHIP_GAP
+
+    @property
+    def col_x(self) -> list[float]:
+        n = int((CH_X1 - CH_X0) / self.col_dx) + 1
+        return [CH_X0 + k * self.col_dx for k in range(n)]
+
+    # textes : tailles proportionnelles à la ligne, jamais sous 6 pt
+    def size(self, k: float) -> float:
+        return max(MIN_FONT, k * self.row)
+
+
+def pack(xs: list[float], h: int, col_x: list[float]) -> list[int]:
+    """Range des voitures (données dans l'ordre de lecture, positions idéales xs) en
+    colonnes de la grille, au plus h par colonne, numéros de colonne croissants, en
+    minimisant Σ|x_colonne − x_idéal|. Programmation dynamique en O(n · N_COLS · h)."""
+    n, inf = len(xs), math.inf
+    N_COLS = len(col_x)
+    # f[k][i] : coût minimal des i premières voitures dans les colonnes 0..k
+    f = [[inf] * (n + 1) for _ in range(N_COLS)]
+    take = [[0] * (n + 1) for _ in range(N_COLS)]
+    for k in range(N_COLS):
+        for i in range(n + 1):
+            best = f[k - 1][i] if k else (0.0 if i == 0 else inf)
+            cost = 0.0
+            for m in range(1, min(h, i) + 1):   # la colonne k prend les voitures i-m .. i-1
+                cost += abs(col_x[k] - xs[i - m])
+                prev = f[k - 1][i - m] if k else (0.0 if i == m else inf)
+                if prev + cost < best:
+                    best, take[k][i] = prev + cost, m
+            f[k][i] = best
+    cols, i = [0] * n, n
+    for k in range(N_COLS - 1, -1, -1):
+        m = take[k][i] if (k == 0 or f[k][i] < f[k - 1][i]) else 0
+        for j in range(i - m, i):
+            cols[j] = k
+        i -= m
+    return cols
+
+
+def lap_len(race: Race) -> float:
+    """Longueur du tour (km) : médiane des voitures de la course."""
     lap = [e.distance / e.laps for e in race.starters if e.laps]
-    lap_km = sorted(lap)[len(lap) // 2]
-    cols: dict[int, list[Entry]] = {}
-    for e in race.starters:
-        b = (e.laps // LAPS_PER_COL) if e.laps else -1
-        cols.setdefault(b, []).append(e)
-    out, half = [], CAR[1] / 2
-    for b, es in cols.items():
-        km = 0.0 if b < 0 else (b + 0.5) * LAPS_PER_COL * lap_km
-        x = km_x(km)
-        # pile centrée sur l'axe : classées au milieu, abandons aux extrémités
-        es.sort(key=lambda e: (e is not race.winner, ORDER[kind(e)], -(e.laps or 0)))
-        order = sorted(range(len(es)), key=lambda i: ((i + 1) // 2) * (1 if i % 2 else -1))
-        n = len(es)
-        win = es[0] is race.winner
-        extra = (WIN_FRAME + 0.05) if win else 0.0
-        for slot, i in enumerate(order):
-            dy = (slot - (n - 1) / 2) * PITCH
-            if win and i != 0:   # écarter les voisines du cadre du vainqueur
-                w_dy = (order.index(0) - (n - 1) / 2) * PITCH
-                dy += extra if dy > w_dy else -extra
-            out.append((es[i], x, dy))
-            half = max(half, abs(dy) + CAR[1] / 2)
-    return out, half
+    return sorted(lap)[len(lap) // 2]
+
+
+def stacks(race: Race, g: Grid) -> list[tuple[Entry, float, float]]:
+    """Voitures rangées dans l'ordre de lecture (colonne par colonne de gauche à droite,
+    chaque colonne de haut en bas) du moins bon au meilleur : le vainqueur est en bas
+    à droite. Chaque voiture est au plus près de sa distance (voir pack).
+    Renvoie [(voiture, x, centre vertical depuis le haut de la ligne)]."""
+    lap_km = lap_len(race)
+    es = sorted(race.starters, key=lambda e: (e.laps or 0, e is race.winner,
+                                              -(e.pos or 999), -ORDER[kind(e)]))
+    col_x = g.col_x
+    cols = pack([km_x((e.laps or 0) * lap_km) for e in es], STACK_H, col_x)
+    out, filled = [], Counter()
+    for e, k in zip(es, cols):                     # haut de la ligne, puis vers le bas
+        out.append((e, col_x[k], ROW_PAD + (filled[k] + 0.5) * g.pitch))
+        filled[k] += 1
+    return out
 
 
 def fact_segments(race: Race, fact: str | None, tags: list[str]) -> list[tuple[str, dict]]:
@@ -242,14 +294,6 @@ def fact_segments(race: Race, fact: str | None, tags: list[str]) -> list[tuple[s
     else:
         segs[-1] = (segs[-1][0].rstrip(" ·"), segs[-1][1])
     return segs
-
-
-def row_need(race: Race, fact: str | None, tags: list[str]) -> float:
-    """Hauteur nécessaire à une ligne : la plus haute pile, ou le texte."""
-    _, half = stacks(race)
-    n_lines = len(rich_lines(fact_segments(race, fact, tags), FACT_END - FACT_X, MIN_FONT))
-    text = max(ROW_MIN, 1.85 * n_lines + 0.6)
-    return max(text, 2 * half + 2 * ROW_PAD)
 
 
 # --- Texte riche (étiquettes + anecdote), coupé sur 2 lignes -------------------
@@ -289,68 +333,67 @@ def draw_rich(svg: Svg, x: float, y: float, line: list, size: float) -> None:
 
 
 # --- Lignes ------------------------------------------------------------------
-def draw_row(svg: Svg, y: float, R: float, race: Race, fact: str | None,
+def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
              tags: list[str]) -> None:
+    R = g.row
     mid = y + R / 2
     w = race.winner
-    base = mid + 0.75
+    # tailles de texte d'après la hauteur de ligne
+    s_main = g.size(0.40)          # année, départ → arrivée, voiture
+    s_sub = g.size(0.36)           # mois, équipage
+    cap = 0.70                     # hauteur de capitales / corps, à peu près
+    base = mid + s_main * cap / 2
     if race.year % 5 == 0:
         # calée en haut de sa ligne, sous un filet, et débordant vers le bas
         svg.line(M, y, W - M, y, stroke=INK, width=0.12)
         disp(svg, BIG_X, y + 0.9 + BIG_CAP, str(race.year), BIG_CAP)
-    yw = tw(str(race.year), 2.2, weight=700)
-    svg.text(YEAR_X, base, str(race.year), 2.2, weight=700)
+    yw = tw(str(race.year), s_main, weight=700)
+    svg.text(YEAR_X, base, str(race.year), s_main, weight=700)
     m = int(race.date[5:7])
-    svg.text(YEAR_X + yw + 0.6, base, MOIS[m - 1], 1.9, fill=INK2 if m == 6 else ACCENT,
+    svg.text(YEAR_X + yw + 0.6, base, MOIS[m - 1], s_sub, fill=INK2 if m == 6 else ACCENT,
              weight=400 if m == 6 else 700)
     arr = f"\u00a0→\u00a0{len(race.classified)}"
-    aw = tw(arr, 2.1)
-    svg.text(NB_X, base, arr, 2.1, fill=INK2, anchor="end")
-    svg.text(NB_X - aw - 0.5, base, str(len(race.starters)), 2.1, weight=700, anchor="end")
+    aw = tw(arr, s_main)
+    svg.text(NB_X, base, arr, s_main, fill=INK2, anchor="end")
+    svg.text(NB_X - aw - 0.5, base, str(len(race.starters)), s_main, weight=700, anchor="end")
 
-    # voiture (ligne 1) + équipage (ligne 2)
+    # voiture (ligne 1) + équipage (ligne 2), chacun dans une demi-ligne
     car = w.chassis.replace('"', "")
     names = [(surname(n), c) for n, c in w.drivers]
-    FW, FH, GAP = 1.7, 1.2, 1.4
+    FH = s_sub * 0.57
+    FW, GAP = FH * 1.42, s_sub * 0.66
     avail = FACT_X - 2.5 - TXT_X
-    cs = svg.fit(car, avail, 2.3, MIN_FONT, weight=700)
-    svg.text(TXT_X, mid - 0.45, car, cs, weight=700)
-    ns = 2.12
-    crew_w = sum(tw(n, ns) + 0.6 + FW for n, _ in names) + GAP * (len(names) - 1)
+    cs = svg.fit(car, avail, s_main, MIN_FONT, weight=700)
+    svg.text(TXT_X, y + R * 0.25 + cs * cap / 2, car, cs, weight=700)
+    crew_w = sum(tw(n, s_sub) + 0.6 + FW for n, _ in names) + GAP * (len(names) - 1)
     if crew_w > avail:
         svg.warnings.append(f"{race.year} : équipage trop long")
-    base, x = mid + 2.0, TXT_X
+    base, x = y + R * 0.75 + s_sub * cap / 2, TXT_X
     for n, c in names:
-        svg.text(x, base, n, ns, fill=INK2)
-        x += tw(n, ns) + 0.6
+        svg.text(x, base, n, s_sub, fill=INK2)
+        x += tw(n, s_sub) + 0.6
         svg.flag(x, base - FH + 0.05, FW, FH, c)
         x += FW + GAP
 
-    # voitures, en piles de LAPS_PER_COL tours ; le vainqueur par-dessus
-    placed, _ = stacks(race)
-    for e, x, dy in reversed(placed):
+    # voitures, colonne par colonne de haut en bas ; le vainqueur par-dessus
+    for e, x, cy in stacks(race, g):
         if e is w:
-            continue
-        mark(svg, x, mid + dy, marque_of(e.chassis), kind(e))
-    for e, x, dy in placed:
-        if e is w:
-            mark(svg, x, mid + dy, race.marque, "cl", winner=True)
-
-    # faits : étiquettes calculées + anecdote
-    segs = fact_segments(race, fact, tags)
-    if segs:
-        fs = MIN_FONT
-        lines = rich_lines(segs, FACT_END - FACT_X, fs)
-        if len(lines) > 3:
-            svg.warnings.append(f"{race.year} : faits trop longs ({len(lines)} lignes)")
-        if len(lines) == 1:
-            draw_rich(svg, FACT_X, mid + 0.75, lines[0], fs)
-        elif len(lines) == 2:
-            draw_rich(svg, FACT_X, mid - 0.35, lines[0], fs)
-            draw_rich(svg, FACT_X, mid + 1.95, lines[1], fs)
+            mark(svg, x, y + cy, race.marque, "cl", size=g.car, winner=True)
         else:
-            for i, ln in enumerate(lines[:3]):
-                draw_rich(svg, FACT_X, mid - 1.15 + 1.85 * i, ln, fs)
+            mark(svg, x, y + cy, marque_of(e.chassis), kind(e), size=g.car)
+
+    # faits : étiquettes calculées + anecdote, sur 3 lignes au plus, centrées
+    segs = fact_segments(race, fact, tags)
+    fs = g.size(0.36)
+    lines = rich_lines(segs, FACT_END - FACT_X, fs)
+    if len(lines) > 3:
+        svg.warnings.append(f"{race.year} : faits trop longs ({len(lines)} lignes)")
+    lines = lines[:3]
+    # interligne = un corps, resserré seulement si trois lignes ne tiennent pas sinon
+    lh = min(fs, (R - fs * cap - 2 * ROW_PAD) / max(1, len(lines) - 1))
+    first = mid - lh * (len(lines) - 1) / 2 + fs * cap / 2
+    for i, ln in enumerate(lines):
+        draw_rich(svg, FACT_X, first + i * lh, ln, fs)
 
 
 # --- En-tête & pied ----------------------------------------------------------
@@ -470,9 +513,9 @@ def draw_footer(svg: Svg) -> None:
              "Wikipédia, licence CC BY-SA 3.0) ; anecdotes : Wikipédia ; drapeaux : flag-icons (MIT). "
              f"{circuit.CREDIT}. Distance d'une voiture = tours × longueur du circuit.", MIN_FONT, fill=INK2)
     svg.text(M, y + 3.0, "Constructeur = celui du châssis ; la Dauer 962 (1994) et les TWR-Porsche "
-             f"(1996-97) sont comptées comme Porsche. Les voitures sont regroupées par tranches de "
-             f"{LAPS_PER_COL} tours (40 à 52 km selon le tracé) et empilées : la hauteur de chaque "
-             "ligne suit sa plus haute pile.", MIN_FONT, fill=INK2)
+             f"(1996-97) sont comptées comme Porsche. Les voitures se lisent colonne par colonne, "
+             f"de haut en bas, dans l'ordre d'arrivée (le vainqueur en bas à droite), {STACK_H} au "
+             "plus par colonne, chacune au plus près de sa distance.", MIN_FONT, fill=INK2)
 
 
 def rows_of(races: list[Race]) -> list[tuple[str, list[Race]]]:
@@ -524,19 +567,13 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
     facts = curated()
     tags = auto_tags(races)
 
-    # hauteur de chaque ligne : ce qu'il lui faut (plus haute pile ou texte), puis le reste
-    # de la place réparti également
-    needs = [GAP_H if k == "gap" else
-             row_need(rs[0], facts.get(rs[0].year, {}).get("texte"), tags.get(rs[0].year, []))
-             for k, rs in rows]
+    # une seule hauteur de ligne pour toutes les courses : toute la place disponible
     n_race = sum(1 for k, _ in rows if k == "race")
-    spare = (bottom - top) - sum(needs)
-    if spare < 0:
-        svg.warnings.append(f"il manque {-spare:.1f} mm de hauteur")
-    add = spare / n_race
+    n_gap = len(rows) - n_race
+    g = Grid((bottom - top - n_gap * GAP_H) / n_race)
     ys, y, n = [], top, 0
-    for (k, rs), need in zip(rows, needs):
-        h = need if k == "gap" else need + add
+    for k, rs in rows:
+        h = GAP_H if k == "gap" else g.row
         ys.append((y, h))
         if k == "race":
             if n % 2:
@@ -551,9 +588,11 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
             continue
         r = rs[0]
         f = facts.get(r.year, {}).get("texte")
-        draw_row(svg, y, h, r, f, tags.get(r.year, []))
+        draw_row(svg, y, g, r, f, tags.get(r.year, []))
     draw_footer(svg)
-    hs = [h for (k, _), (_, h) in zip(rows, ys) if k == "race"]
-    svg.warnings.insert(0, f"hauteur des lignes : {min(hs):.1f} à {max(hs):.1f} mm "
-                           f"(+{add:.2f} mm de marge chacune)")
+    shift = max(abs(x - km_x((e.laps or 0) * lap_len(r)))
+                for k, rs in rows if k == "race" for r in rs for e, x, _ in stacks(r, g))
+    svg.warnings.insert(0, f"ligne {g.row:.2f} mm, voiture {g.car[0]:.2f} × {g.car[1]:.2f} mm, "
+                           f"texte {g.size(0.40):.2f} / {g.size(0.36):.2f} mm, "
+                           f"décalage max {shift:.1f} mm")
     return svg.render(), svg.warnings
