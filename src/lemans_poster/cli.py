@@ -9,7 +9,7 @@ from pathlib import Path
 from .data import fetch, load
 from .flags import fetch_flags
 from .tuiles import tile_a4
-from . import render, render_frise
+from . import circuit, render, render_frise
 
 
 def main() -> None:
@@ -28,6 +28,7 @@ def main() -> None:
     raw = a.data / "raw"
     if a.cmd == "fetch":
         fetch(raw)
+        circuit.fetch(raw)
         codes = {c for r in load(raw) for e in r.entries for _, c in e.drivers if c}
         fetch_flags(codes, a.data / "flags")
         return

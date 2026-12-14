@@ -4,7 +4,7 @@
 RUN  := uv run lemans-poster
 OUT  := data/out
 SRC  := $(wildcard src/lemans_poster/*.py src/lemans_poster/*.toml) pyproject.toml
-RAW  := data/raw/races.csv
+RAW  := data/raw/races.csv data/raw/osm-circuit.json data/raw/osm-batiments.json
 
 .PHONY: all apercu pdf a4 readme fetch clean
 .DELETE_ON_ERROR:
@@ -16,7 +16,7 @@ pdf: $(OUT)/affiche-frise.pdf     ## SVG + aperçu + PDF A2 (textes vectorisés)
 a4: $(OUT)/affiche-frise-a4.pdf   ## PDF A2 découpé en 4 pages A4 (impression d'essai)
 readme: images/apercu.png         ## aperçu du README
 
-$(RAW):
+$(RAW) &:
 	$(RUN) fetch
 
 fetch:

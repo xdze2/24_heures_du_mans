@@ -19,7 +19,7 @@ make            # data/out/affiche-frise.svg et apercu-frise.png (sans PDF, ~15 
 make pdf        # + data/out/affiche-frise.pdf (A2, textes vectorisés)
 make a4         # + data/out/affiche-frise-a4.pdf : l'affiche en 4 pages A4 (impression d'essai)
 make readme     # copie l'aperçu dans images/apercu.png
-make fetch      # retélécharge les CSV (data/raw/) et les drapeaux (data/flags/)
+make fetch      # retélécharge les CSV et le circuit OSM (data/raw/), les drapeaux (data/flags/)
 ```
 
 Le Makefile refait chaque fichier quand le code, `faits.toml` ou les données ont changé :
@@ -27,7 +27,7 @@ Le Makefile refait chaque fichier quand le code, `faits.toml` ou les données on
 existant, qui n'est pas refait par `build --no-pdf`). Les commandes sous-jacentes :
 
 ```sh
-uv run lemans-poster fetch            # CSV bruts dans data/raw/, drapeaux dans data/flags/
+uv run lemans-poster fetch            # CSV bruts et circuit OSM dans data/raw/, drapeaux dans data/flags/
 uv run lemans-poster build [--no-pdf] # SVG, aperçu PNG et PDF dans data/out/
 uv run lemans-poster tuiles-a4        # découpe data/out/affiche-frise.pdf en 4 × A4
 ```
@@ -62,7 +62,7 @@ Le dossier `data/` n'est pas versionné.
 - Anecdotes : `src/lemans_poster/faits.toml`, rédigées à partir de Wikipédia, à vérifier (`verifie = false`).
 - Étiquettes automatiques (1re victoire, records, 1er vainqueur d'un pays) : calculées dans `faits.py`.
 - Faits secondaires (doublés/triplés, débuts des futurs vainqueurs, écart au 2e, partants/classés) : `faits.extras`, affichés seulement s'il reste de la place sur la ligne.
-- Tracé du circuit : Will Pittenger, Wikimedia Commons (CC BY-SA 3.0), dans `circuit.py`.
+- Tracé du circuit : OpenStreetMap (relation 2126739, © contributeurs OpenStreetMap, ODbL), téléchargé par `fetch` dans `data/raw/osm-*.json`, lu par `circuit.py`.
 
 ## Organisation
 

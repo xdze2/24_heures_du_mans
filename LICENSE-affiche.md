@@ -13,8 +13,8 @@ diffusant les adaptations sous la même licence.
 
 L'affiche réunit des éléments indépendants qui gardent leur propre licence :
 
-- **Tracé du circuit** : Will Pittenger, Wikimedia Commons, CC BY-SA 3.0
-  (https://commons.wikimedia.org/wiki/File:Circuit_de_la_Sarthe_track_map.svg).
+- **Tracé du circuit** : © contributeurs OpenStreetMap, licence ODbL
+  (https://www.openstreetmap.org/copyright).
 - **Drapeaux** : flag-icons, licence MIT.
 - **Résultats** : d'après github.com/gdsotirov/lemans24 (données issues de Wikipédia,
   CC BY-SA 3.0).
