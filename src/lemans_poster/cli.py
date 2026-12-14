@@ -35,6 +35,10 @@ def main() -> None:
     out = a.data / "out"
     if a.cmd == "tuiles-a4":
         pdf, a4 = out / f"affiche-{a.layout}.pdf", out / f"affiche-{a.layout}-a4.pdf"
+        svg_path = out / f"affiche-{a.layout}.svg"
+        if svg_path.exists() and pdf.stat().st_mtime < svg_path.stat().st_mtime:
+            print(f"· {pdf} est plus ancien que le SVG (build --no-pdf ?) : "
+                  "relancer `build` ou utiliser `make a4`")
         tile_a4(pdf, a4)
         print(f"→ {a4}")
         return

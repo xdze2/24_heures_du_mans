@@ -15,9 +15,21 @@ pour mémoire. [history.md](history.md) montre l'aperçu de l'affiche à chaque 
 
 ```sh
 uv sync
+make            # data/out/affiche-frise.svg et apercu-frise.png (sans PDF, ~15 s)
+make pdf        # + data/out/affiche-frise.pdf (A2, textes vectorisés)
+make a4         # + data/out/affiche-frise-a4.pdf : l'affiche en 4 pages A4 (impression d'essai)
+make readme     # copie l'aperçu dans images/apercu.png
+make fetch      # retélécharge les CSV (data/raw/) et les drapeaux (data/flags/)
+```
+
+Le Makefile refait chaque fichier quand le code, `faits.toml` ou les données ont changé :
+`make a4` régénère d'abord le PDF A2 s'il est périmé (`tuiles-a4` seul découpe le PDF
+existant, qui n'est pas refait par `build --no-pdf`). Les commandes sous-jacentes :
+
+```sh
 uv run lemans-poster fetch            # CSV bruts dans data/raw/, drapeaux dans data/flags/
-uv run lemans-poster build            # data/out/affiche-frise.svg, .pdf, apercu-frise.png
-uv run lemans-poster tuiles-a4        # l'affiche en 4 pages A4 (impression d'essai)
+uv run lemans-poster build [--no-pdf] # SVG, aperçu PNG et PDF dans data/out/
+uv run lemans-poster tuiles-a4        # découpe data/out/affiche-frise.pdf en 4 × A4
 ```
 
 `build --layout colonnes` produit l'ancienne mise en page (v0). `build` affiche aussi des
@@ -36,10 +48,13 @@ Le dossier `data/` n'est pas versionné.
   ligne) sont en lignes basses, à 2 voitures par colonne ; les grandes années restent
   pleines. Comme cela agrandit les voitures, le choix est refait jusqu'à ce qu'il ne change
   plus.
-- Le texte du vainqueur commence à 2 cm à droite du record de distance établi jusque-là
-  (`aligned`) : la ligne des textes raconte les records, et finit verticale. Les deux
-  vainqueurs hors norme qui la repousseraient le plus (1967, 1971) n'y comptent pas :
-  leur texte est à 2 cm de leur propre puce.
+- Le texte du vainqueur commence sur une courbe lisse (`aligned`) qui suit la ligne des
+  records de distance : un record la repousse, puis elle revient vers les vainqueurs en
+  gardant 90 % de son avance à chaque course (`record_line`, `TEXT_LAG`). La courbe vise
+  2 cm à droite de cette ligne, en pénalisant sa courbure (moindres carrés,
+  `smooth_above`, `TEXT_STIFF`), sans jamais passer à moins de 2 mm de la puce du
+  vainqueur. Les deux records hors norme qui la repousseraient le plus (1967, 1971) n'y
+  comptent pas : leur texte peut dépasser de la courbe.
 
 ## Sources
 

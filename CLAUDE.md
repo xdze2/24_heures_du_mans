@@ -18,7 +18,7 @@ Voir README.md pour les commandes et l'organisation.
 ## Vérifier un changement
 
 ```sh
-uv run lemans-poster build --no-pdf   # ~30 s ; lire les avertissements « · … »
+make                                  # = lemans-poster build --no-pdf (~15 s) ; lire les avertissements « · … »
 ```
 
 Regarder `data/out/apercu-frise.png` (ou exporter une zone avec Inkscape,

@@ -2,7 +2,20 @@
 
 Aperçu de l'affiche à chaque commit, du plus récent au plus ancien (régénéré avec
 `lemans-poster build --no-pdf` sur chaque commit, avec les données actuelles de `data/`).
-Cliquer sur une image pour la voir en grand.
+Cliquer sur une image pour la voir en grand. Les commits qui ne touchent que la documentation ou
+les images (19, 21) ne sont pas listés.
+
+## 22 · `4132006` · 2026-12-14
+
+Frise : ligne des textes lissée (moindres carrés pénalisant la courbure, TEXT_STIFF 1e4) qui suit la ligne des records de distance avec retard, au moins 2 mm après la puce du vainqueur
+
+<a href="images/historique/22-4132006.png"><img src="images/historique/22-4132006.png" width="420" alt="Aperçu au commit 4132006"></a>
+
+## 20 · `7b28855` · 2026-12-14
+
+Voitures victorieuses retirées de main (revert de 376a4e1, travail conservé sur la branche car_icon), README et CLAUDE.md mis à jour
+
+*Aperçu inchangé par rapport au commit précédent.*
 
 ## 18 · `d308c81` · 2026-12-14
 
