@@ -1078,11 +1078,19 @@ def draw_flag(svg: Svg, x: float, y: float) -> None:
         + f'V{top + 0.1 + rows * CHECK:.2f}" fill="none" stroke="{INK}" stroke-width="0.08"/>')
 
 
+AUTHOR = "Réalisé par xdze2 · 2026 · CC BY-NC-SA 4.0"   # signature et licence, en bas à droite du pied de page
+
+
 def draw_footer(svg: Svg) -> None:
     y = H - M - 3.5
-    svg.text(M, y, "Sources : résultats d'après github.com/gdsotirov/lemans24 (données issues de "
-             f"Wikipédia, licence CC BY-SA 3.0) ; anecdotes : Wikipédia ; drapeaux : flag-icons (MIT). "
-             f"{circuit.CREDIT}. Distance d'une voiture = tours × longueur du circuit.", MIN_FONT, fill=INK2)
+    src = ("Sources : résultats d'après github.com/gdsotirov/lemans24 (données issues de "
+           f"Wikipédia, licence CC BY-SA 3.0) ; anecdotes : Wikipédia ; drapeaux : flag-icons (MIT). "
+           f"{circuit.CREDIT}. Distance d'une voiture = tours × longueur du circuit.")
+    svg.text(M, y, src, MIN_FONT, fill=INK2)
+    # signature sur la première ligne, calée à droite
+    svg.text(W - M, y, AUTHOR, MIN_FONT, weight=700, fill=INK, anchor="end")
+    if M + tw(src, MIN_FONT) + 4.0 > W - M - tw(AUTHOR, MIN_FONT, weight=700):
+        svg.warnings.append("pied de page : pas de place pour la signature")
     svg.text(M, y + 3.0, "Une puce = une voiture au départ ; autres constructeurs en gris, avec leur code. "
              "Constructeur = celui du châssis ; la Dauer 962 (1994) et les TWR-Porsche "
              f"(1996-97) sont comptées comme Porsche. Les voitures se lisent colonne par colonne, "

@@ -76,3 +76,9 @@ Le dossier `data/` n'est pas versionné.
 - `flags.py` : drapeaux des pilotes.
 - `circuit.py` : tracé du circuit de la Sarthe.
 - `tuiles.py` : découpe A2 → 4 × A4.
+
+## Licence
+
+- Code : MIT (`LICENSE`).
+- Affiche : CC BY-NC-SA 4.0, sauf les éléments repris (tracé du circuit en CC BY-SA 3.0,
+  drapeaux en MIT) : voir `LICENSE-affiche.md`.

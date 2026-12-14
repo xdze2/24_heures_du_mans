@@ -3,6 +3,7 @@ name = "lemans-poster"
 version = "0.1.0"
 description = "Affiche A2 : toutes les éditions des 24 Heures du Mans"
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = ["pillow>=10"]
 
 [project.scripts]
