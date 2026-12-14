@@ -23,27 +23,26 @@ RELATION = 2126739           # relation « Circuit des 24 Heures du Mans » (rou
 BUILDINGS_BBOX = (0.2000, 47.9470, 0.2140, 47.9580)   # stands et tribunes : lon0, lat0, lon1, lat1
 FILES = ("osm-circuit.json", "osm-batiments.json")
 
-ROTATION = -101.0            # degrés : la ligne droite des Hunaudières monte vers la droite
+ROTATION = 0.0               # degrés (0 : nord en haut ; -101 : Hunaudières montant vers la droite)
 BUILDING_MIN = 300.0         # surface minimale d'un bâtiment dessiné (m²)
 
-# Noms posés le long du tracé : (nom de la voie dans OSM, texte, côté : +1 au-dessus du
-# tracé dans le sens de lecture, -1 en dessous, décalage (dx, dy) en mm sur l'affiche). Le
-# nom est centré sur le point du tracé le plus proche du milieu de la voie, décalé.
+# Noms posés le long du tracé : (nom de la voie dans OSM, texte, côté : +1 à l'extérieur de
+# la boucle, -1 à l'intérieur, décalage (dx, dy) en mm sur l'affiche). Le nom est centré
+# sur le point du tracé le plus proche du milieu de la voie, décalé.
 LANDMARKS = [
-    ("Ligne droite des Hunaudières", "Hunaudières", -1, (0, 0)),
-    ("Tertre Rouge", "Tertre Rouge", 1, (7, -4)),
-    ("Esses de la Forêt", "la Forêt", -1, (0, 0)),
-    ("Virage de Mulsanne", "Mulsanne", -1, (-10, 0)),
-    ("Virage d'Indianapolis", "Indianapolis", 1, (1, -3)),
-    ("Virage d'Arnage", "Arnage", -1, (-6, 3.5)),
+    ("Ligne droite des Hunaudières", "Hunaudières", -1, (0, -6)),
+    ("Tertre Rouge", "Tertre Rouge", 1, (2, 0)),
+    ("Esses de la Forêt", "la Forêt", -1, (-3, 3)),
+    ("Virage de Mulsanne", "Mulsanne", -1, (-6.5, -2)),
+    ("Virage d'Indianapolis", "Indianapolis", -1, (2.5, 1)),
+    ("Virage d'Arnage", "Arnage", 1, (0, 0)),
     ("Virage Porsche", "Porsche", 1, (0, 0)),
     ("Chicane Ford", "Ford", -1, (0, 0)),
-    ("Courbe Dunlop", "Dunlop", -1, (0, 0)),
-    ("Chicane Michelin", "Michelin", -1, (0, 0)),
+    ("Courbe Dunlop", "Dunlop", 1, (0, 0)),
+    ("Chicane Michelin", "Michelin", -1, (0, -5)),
     ("Chicane Daytona", "Daytona", -1, (0, 0)),
     ("Chicane Maison Blanche", "Maison Blanche", 1, (0, 0)),
 ]
-STRAIGHT = "Ligne droite des Hunaudières"
 # sens de la course : après le départ, on passe par la première voie avant la seconde
 ORDER = ("Tertre Rouge", "Virage d'Arnage")
 
@@ -74,14 +73,6 @@ class Circuit:
     bbox: tuple[float, float, float, float]   # x, y, largeur, hauteur (du tracé)
     length: float                        # longueur officielle (m), étiquette distance d'OSM
 
-    def straight(self) -> tuple[Pt, Pt]:
-        """Extrémités de la ligne droite des Hunaudières, en fractions de la boîte, du
-        bas vers le haut."""
-        pts = self.names[STRAIGHT]
-        a, b = sorted((min(pts, key=lambda p: p[1]), max(pts, key=lambda p: p[1])),
-                      key=lambda p: -p[1])
-        x, y, w, h = self.bbox
-        return tuple(((px - x) / w, (py - y) / h) for px, py in (a, b))
 
 
 def _project(lat0: float, lon0: float):

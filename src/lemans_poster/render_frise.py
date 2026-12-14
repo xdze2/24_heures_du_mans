@@ -785,7 +785,8 @@ def fits_low(race: Race, g: Grid, x0: float, x_end: float, fact: str | None,
 
 
 # --- En-tête & pied ----------------------------------------------------------
-CIRC_H = 50.0                # hauteur du tracé du circuit : déborde de l'en-tête
+CIRC_CLEAR = 5.0             # le texte des lignes s'arrête à tant du bord gauche du tracé
+CIRC_H = 70.0                # hauteur du tracé du circuit : déborde de l'en-tête
 LEG_FS = 2.2                 # corps du texte de la légende
 LEG_GAP = 3.0                # entre deux colonnes de la légende
 LEG_SIDE = 4.0               # blanc entre la légende et le circuit
@@ -801,27 +802,32 @@ def circuit_box(circ: circuit.Circuit) -> tuple[float, float, float, float]:
 
 
 def circuit_left(circ: circuit.Circuit, y: float) -> float:
-    """Bord gauche du tracé du circuit à la hauteur y (dans l'en-tête, c'est la ligne
-    droite des Hunaudières, en biais)."""
+    """Bord gauche du tracé du circuit (axe, sans le liseré) à la hauteur y : le plus à
+    gauche des points où le tracé coupe l'horizontale y ; W s'il ne la coupe pas."""
     x0, y0, x1, y1 = circuit_box(circ)
-    (ax, ay), (bx, by) = circ.straight()
-    fy = (y - y0) / (y1 - y0)
-    t = min(1.0, max(0.0, (fy - ay) / (by - ay)))
-    return x0 + (ax + t * (bx - ax)) * (x1 - x0)
+    bx, by, bw, bh = circ.bbox
+    k = (y1 - y0) / bh
+    pts = [(x0 + (px - bx) * k, y0 + (py - by) * k) for px, py in circ.track]
+    return min(crossings(pts, y), default=W)
+
+
+def crossings(pts: list[tuple[float, float]], y: float) -> list[float]:
+    """Abscisses où la polyligne fermée pts coupe l'horizontale y."""
+    return [ax + (bx - ax) * (y - ay) / (by - ay)
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1])
+            if by != ay and min(ay, by) <= y <= max(ay, by)]
 
 
 def legend_columns(races: list[Race]) -> list[tuple[str, list[tuple[str, object]]]]:
-    """Légende en cinq colonnes : issues (7 + 6), constructeurs (7 + 4 + 3, la dernière
-    colonne se glisse au-dessus de la ligne droite du circuit). Chaque colonne porte un
-    intertitre ('' pour la suite de la précédente)."""
+    """Légende en quatre colonnes : issues (7 + 6), constructeurs (7 + 7). Chaque colonne
+    porte un intertitre ('' pour la suite de la précédente)."""
     held = [r for r in races if not r.cancelled]
     wins = Counter(r.marque for r in held)
     issues = [("car", ("Ferrari", "classée"))] + [("icon", kl) for kl in LEGEND]
     makers = [("car", (m, m + (f" · {wins[m]}" if wins.get(m) else "")))
               for m in sorted(COLORS, key=lambda m: -wins.get(m, 0))]
-    return [("ISSUE DE LA VOITURE", issues[:7]), ("", issues[7:]),
-            ("CONSTRUCTEURS · VICTOIRES", makers[:7]), ("", makers[7:11]),
-            ("", makers[11:])]
+    return [("FIN DE COURSE", issues[:7]), ("", issues[7:]),
+            ("CONSTRUCTEURS · VICTOIRES", makers[:7]), ("", makers[7:])]
 
 
 LEG_TITLE = 0.85             # corps des intertitres de la légende (× LEG_FS)
@@ -933,14 +939,20 @@ def smoothed(pts: list[tuple[float, float]], r: int) -> list[tuple[float, float]
 def curved_text(svg: Svg, loop: list[tuple[float, float]], near: tuple[float, float],
                 name: str, side: int, halo: bool) -> None:
     """Nom posé lettre à lettre le long de la polyligne fermée loop, centré sur son point le
-    plus proche de near, lu de gauche à droite ; side = +1 au-dessus du tracé, -1 en dessous.
-    Avec halo, seul le contour couleur du fond (dessiné avant toutes les lettres)."""
+    plus proche de near, lu de gauche à droite ; side = +1 à l'extérieur de la boucle, -1 à
+    l'intérieur. Avec halo, seul le contour couleur du fond (dessiné avant toutes les
+    lettres)."""
     n = len(loop)
     i0 = min(range(n), key=lambda i: math.dist(loop[i], near))
-    if loop[(i0 + 1) % n][0] < loop[i0 - 1][0]:          # sens de lecture : vers la droite
+    # boucle dans le sens des aiguilles d'une montre (y vers le bas) : l'extérieur est à
+    # gauche du sens de parcours
+    cw = sum(ax * by - bx * ay for (ax, ay), (bx, by) in zip(loop, loop[1:] + loop[:1])) > 0
+    flip = loop[(i0 + 1) % n][0] < loop[i0 - 1][0]       # sens de lecture : vers la droite
+    if flip:
         loop, i0 = loop[::-1], n - 1 - i0
+    up = (side > 0) == (cw != flip)                      # le nom au-dessus du tracé ?
     cap = CIRC_FS * cap_ratio(SANS)
-    off = CIRC_GAP if side > 0 else -(CIRC_GAP + cap)    # ligne de base, vers le haut
+    off = CIRC_GAP if up else -(CIRC_GAP + cap)          # ligne de base, vers le haut
     widths = [tw(c, CIRC_FS, italic=True) for c in name]
     m = round((sum(widths) + 4 * CIRC_SMOOTH) / CIRC_STEP)
     # ligne de base : le tracé décalé de off vers le haut (gauche du sens de lecture)
@@ -973,12 +985,13 @@ def curved_text(svg: Svg, loop: list[tuple[float, float]], near: tuple[float, fl
 
 
 CIRC_W = 1.0                 # épaisseur du tracé
-CIRC_HALO = 2.6              # épaisseur de son liseré couleur du fond
+CIRC_HALO = 4.0              # épaisseur de son liseré couleur du fond (l'intérieur de la
+                             # boucle est aussi couleur du fond)
 CIRC_CHECK = 0.4             # côté d'une case de la ligne de départ (damier 4 × 2)
 CIRC_ARROW = (3.0, 5.0, 1.6)  # flèche du sens de la course : début et longueur le long du
                              # tracé après le départ, écart au tracé (côté intérieur), en mm
 CIRC_LINE = 0.3              # épaisseur des flèches et de l'échelle
-CIRC_INFO = (0.70, 0.56)     # nord et échelle : centre, en fractions de la boîte du tracé
+CIRC_INFO_DY = 11.0          # nord et échelle : sous la longueur du circuit, de tant (mm)
 CIRC_NORTH = 5.0             # longueur de la flèche du nord (mm)
 CIRC_INFO_FS = 2.2           # corps du « N » et de « 1 km »
 
@@ -1046,9 +1059,10 @@ def draw_circuit(svg: Svg, circ: circuit.Circuit, x: float, y: float, h: float) 
         return x + (p[0] - bx) * k, y + (p[1] - by) * k
 
     track = [at(p) for p in circ.track]
-    for col, sw in ((BG, CIRC_HALO), (INK, CIRC_W)):
-        svg.add(f'<path d="{polyline(track, True)}" fill="none" stroke="{col}" '
-                f'stroke-width="{sw}" stroke-linejoin="round"/>')
+    svg.add(f'<path d="{polyline(track, True)}" fill="{BG}" stroke="{BG}" '
+            f'stroke-width="{CIRC_HALO}" stroke-linejoin="round"/>')
+    svg.add(f'<path d="{polyline(track, True)}" fill="none" stroke="{INK}" '
+            f'stroke-width="{CIRC_W}" stroke-linejoin="round"/>')
     # ligne de départ : damier en travers du tracé, au point du tracé le plus proche
     n = len(track)
     i = min(range(n), key=lambda j: math.dist(track[j], at(circ.start)))
@@ -1060,7 +1074,15 @@ def draw_circuit(svg: Svg, circ: circuit.Circuit, x: float, y: float, h: float) 
                     f'height="{c}" fill="{INK if (ii + jj) % 2 else BG}"/>'
                     for ii in range(4) for jj in range(2))
     svg.add(f'<g transform="translate({sx:.2f} {sy:.2f}) rotate({a:.1f})">{cells}</g>')
-    draw_circuit_info(svg, circ, track, x + CIRC_INFO[0] * w, y + CIRC_INFO[1] * h, k)
+    # longueur du circuit, puis nord et échelle dessous, au milieu de la boucle là où elle
+    # est la plus large (dans sa moitié haute)
+    def inner(yy: float) -> tuple[float, float]:
+        xs = crossings(track, yy)
+        return (max(xs) - min(xs), (max(xs) + min(xs)) / 2) if len(xs) >= 2 else (0.0, x)
+    ly = max((y + h * f / 100 for f in range(15, 55)), key=lambda yy: inner(yy)[0])
+    lx = inner(ly)[1]
+    iy = ly + CIRC_INFO_DY
+    draw_circuit_info(svg, circ, track, inner(iy + 2)[1], iy, k)
     # noms : centrés sur le point du tracé le plus proche du milieu de leur voie, décalé
     smooth = smoothed(resample(track, CIRC_STEP), round(CIRC_SMOOTH / CIRC_STEP))
     marks = []
@@ -1075,7 +1097,7 @@ def draw_circuit(svg: Svg, circ: circuit.Circuit, x: float, y: float, h: float) 
     for halo in (True, False):
         for near, name, side in marks:
             curved_text(svg, smooth, near, name, side, halo)
-    cx, cy = x + 0.72 * w, y + 0.36 * h
+    cx, cy = lx, ly
     svg.text(cx, cy, f"{nb(circ.length)} m", 5.0, family=SCRIPT, fill=RED, anchor="middle", halo=BG)
     svg.text(cx, cy + 3.6, "circuit actuel", 2.4, fill=INK2, anchor="middle", halo=BG)
     return w
@@ -1268,7 +1290,7 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
         return ys
 
     def x_end(y: float, h: float) -> float:
-        return box[0] - 2.5 if y < box[3] + 1.0 and y + h > box[1] - 1.0 else FACT_END
+        return box[0] - CIRC_CLEAR if y < box[3] + 1.0 and y + h > box[1] - 1.0 else FACT_END
 
     low: frozenset[int] = frozenset()
     seen = {low}
