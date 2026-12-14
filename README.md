@@ -10,7 +10,7 @@ uv run lemans-poster fetch    # télécharge les CSV bruts dans data/raw/
 uv run lemans-poster build    # génère data/out/affiche.svg, affiche.pdf, apercu.png
 ```
 
-Nécessite Inkscape (export PDF/PNG) et les polices Arvo et Ubuntu Sans.
+Nécessite Inkscape (export PDF/PNG) et les polices Arvo, Ubuntu Sans et DejaVu Sans.
 Le dossier `data/` n'est pas versionné.
 
 ## Sources
@@ -25,3 +25,4 @@ Le dossier `data/` n'est pas versionné.
 - `faits.py` / `faits.toml` : faits marquants.
 - `render.py` : mise en page SVG (unités en mm).
 - `fonts.py` : mesure des textes avec les vraies polices.
+- `icons.py` : icônes vectorielles (issue de chaque voiture, vainqueur).

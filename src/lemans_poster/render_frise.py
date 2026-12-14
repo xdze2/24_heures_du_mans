@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 import math
+import subprocess
+from functools import lru_cache
 from collections import Counter
 from pathlib import Path
 from dataclasses import dataclass
 from xml.sax.saxutils import escape
 
+from PIL import ImageFont
+
 from .data import Entry, Race, marque_of, surname
 from . import circuit
 from .faits import auto_tags, curated
 from .flags import flag_symbols
+from .icons import GENERIC, LEGEND, OF_LABEL, icon, icon_symbols
 from .fonts import cap_ratio, font_face
 from .render import INK, SANS, Svg, nb, on_color, tw
 
@@ -46,8 +51,7 @@ MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sep
 BIG_X = M                    # année repère (tous les 5 ans), en gros
 BIG_CAP = 7.0               # déborde volontairement sur les lignes voisines
 YEAR_X = M + 25.5            # année + mois, en petit, à chaque ligne
-NB_X = M + 41.5              # « départ → arrivée », aligné à droite
-CH_X0 = M + 44.0             # graphique
+CH_X0 = M + 40.0             # graphique
 CH_X1 = W - M - 95.0
 TXT_X = W - M - 91.5         # voiture + équipage vainqueurs
 KM_MAX = 5600.0
@@ -59,8 +63,7 @@ FACT_END = W - M
 STACK_H = 4                  # au plus STACK_H voitures par colonne
 CAR_RATIO = 1.6              # largeur / hauteur d'une voiture
 CHIP_GAP = 0.1               # jour entre deux voitures voisines
-ROW_PAD = 0.2                # marge en haut et en bas d'une ligne (place du cadre du vainqueur)
-WIN_FRAME = 0.2              # cadre du vainqueur, autour de sa voiture
+ROW_PAD = 0.2                # marge en haut et en bas d'une ligne
 GAP_H = 2.4                  # ligne « pas de course »
 CAR = (2.4, 1.35)            # voiture de la légende
 
@@ -125,9 +128,6 @@ def car_km(e: Entry) -> float | None:
 
 
 # --- Marques : une voiture = un rectangle avec le code constructeur ---------------
-FATAL = INK
-
-
 def kind(e: Entry) -> str:
     if e.status == "CL":
         return "cl"
@@ -144,60 +144,111 @@ def ink_on_light(c: str) -> str:
     return INK2 if c == OTHER else c
 
 
-def burst(x: float, y: float, w: float, h: float, n: int = 10) -> str:
-    """Rectangle « froissé » : contour en étoile inscrit dans w × h."""
-    pts = []
-    for i in range(2 * n):
-        a = math.pi * i / n
-        k = 1.0 if i % 2 == 0 else 0.72
-        c, s = math.cos(a), math.sin(a)
-        ex = math.copysign(abs(c) ** 0.4, c)   # superellipse : presque un rectangle
-        ey = math.copysign(abs(s) ** 0.4, s)
-        pts.append(f"{x + k * ex * w * 0.62:.2f} {y + k * ey * h * 0.72:.2f}")
-    return "M" + "L".join(pts) + "Z"
+BADGE = 0.95                 # taille des icônes (coin haut droit de la voiture), en mm
+
+
+def icon_of(e: Entry, winner: bool = False) -> str | None:
+    """Icône d'une voiture : trophée, issue grave, ou famille de la cause d'abandon."""
+    if winner:
+        return "win"
+    k = kind(e)
+    if k in ("fatal", "dsq", "acc", "nc"):
+        return k
+    if k == "dnf":
+        return OF_LABEL.get(raison(e), "dnf")
+    return None
+
+
+def badge(svg: Svg, x: float, y: float, key: str | None,
+          size: tuple[float, float] = CAR) -> None:
+    """Icône « notification » sur le coin haut droit d'une voiture."""
+    if not key:
+        return
+    w, h = size
+    s = BADGE * h / CAR[1] if size != CAR else BADGE
+    s = max(s, BADGE)
+    svg.add(icon(key, x + w / 2 + 0.05, y - h / 2 + 0.05, s, halo=True))
+
+
+CODE_FONT = ("DejaVu Sans", "condensed")    # codes des voitures : lisible en tout petit
+
+
+@lru_cache
+def _code_font() -> ImageFont.FreeTypeFont:
+    path = subprocess.run(["fc-match", "-f", "%{file}", "DejaVu Sans:style=Condensed Bold"],
+                          capture_output=True, text=True).stdout.strip()
+    return ImageFont.truetype(path, 1000)
 
 
 def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, float] = CAR,
-         winner: bool = False) -> None:
+         winner: bool = False, with_badge: bool = True) -> None:
+    """Une voiture : rectangle arrondi, plein, au code du constructeur. Le vainqueur et
+    toute voiture non classée portent une icône (voir badge)."""
     c = color(marque)
     w, h = size
     x0, y0, rx = x - w / 2, y - h / 2, h * 0.28
-    box = f'x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" rx="{rx:.2f}"'
+    svg.add(f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" '
+            f'rx="{rx:.2f}" fill="{c}"/>')
     txt = on_color(c)
-    if k == "cl":
-        svg.add(f'<rect {box} fill="{c}"/>')
-    elif k == "nc":
-        svg.add(f'<rect {box} fill="{c}" fill-opacity="0.38"/>')
-        txt = INK
-    elif k in ("dnf", "dsq"):
-        sw = 0.17
-        dash = ' stroke-dasharray="0.35 0.25"' if k == "dsq" else ""
-        svg.add(f'<rect x="{x0 + sw / 2:.2f}" y="{y0 + sw / 2:.2f}" width="{w - sw:.2f}" '
-                f'height="{h - sw:.2f}" rx="{rx:.2f}" fill="{BG}" stroke="{ink_on_light(c)}" '
-                f'stroke-width="{sw}"{dash}/>')
-        txt = ink_on_light(c)
-    elif k == "acc":
-        svg.add(f'<path d="{burst(x, y, w, h)}" fill="{c}"/>')
-    elif k == "fatal":  # contour noir et croix, sans code
-        svg.add(f'<path d="{burst(x, y, w, h)}" fill="{BG}" stroke="{FATAL}" stroke-width="0.17" '
-                f'stroke-linejoin="round"/>')
-        a = h * 0.36
-        svg.add(f'<path d="M{x:.2f} {y - a:.2f}V{y + a:.2f}M{x - a * 0.6:.2f} {y - a * 0.3:.2f}'
-                f'H{x + a * 0.6:.2f}" stroke="{FATAL}" stroke-width="0.2"/>')
-        return
-    if winner:
-        f = WIN_FRAME
-        svg.add(f'<rect x="{x0 - f:.2f}" y="{y0 - f:.2f}" width="{w + 2 * f:.2f}" '
-                f'height="{h + 2 * f:.2f}" rx="{rx + f:.2f}" fill="none" stroke="{INK}" '
-                f'stroke-width="0.24"/>')
     cd = code(marque)
-    fs = h * 0.78
-    tw_ = tw(cd, fs, weight=700)
-    if tw_ > w - 0.35:
-        fs *= (w - 0.35) / tw_
+    fs = h * 0.95
+    tw_ = _code_font().getlength(cd) * fs / 1000
+    if tw_ > w - 0.25:
+        fs *= (w - 0.25) / tw_
+    family, stretch = CODE_FONT
     svg.add(f'<text x="{x:.2f}" y="{y + fs * 0.36:.2f}" text-anchor="middle" fill="{txt}" '
-            f"style=\"font-family:'{SANS}';font-size:{fs:.2f}px;font-weight:700;"
-            f'font-stretch:condensed">{escape(cd)}</text>')
+            f"style=\"font-family:'{family}';font-size:{fs:.2f}px;font-weight:700;"
+            f'font-stretch:{stretch}">{escape(cd)}</text>')
+    if with_badge:
+        badge(svg, x, y, "win" if winner else k if k in ("acc", "fatal", "dsq") else None, size)
+
+
+# --- Cause d'abandon, en français et en bref ----------------------------------------
+# (mot-clé anglais, libellé) : on retient le mot-clé qui apparaît le plus tôt (le plus
+# long à égalité), donc « Engine (piston) » → moteur, mais « Piston » → piston.
+_RAISONS = [
+    ("insufficient distance", "distance insuffisante"), ("disqualif", "disqualifiée"),
+    ("fatal accident", "accident mortel"), ("accident", "accident"), ("affident", "accident"),
+    ("crash", "accident"), ("collision", "collision"), ("contact", "accrochage"),
+    ("spin", "tête-à-queue"), ("off course", "sortie de piste"),
+    ("out of track", "sortie de piste"), ("pit fire", "incendie au stand"),
+    ("fire", "incendie"), ("engine", "moteur"), ("eingine", "moteur"), ("eigine", "moteur"),
+    ("piston", "piston"), ("head gasket", "joint de culasse"), ("valve", "soupape"),
+    ("connecting rod", "bielle"), ("crankshaft", "vilebrequin"), ("camshaft", "arbre à cames"),
+    ("turbo", "turbo"), ("supercharger", "compresseur"), ("distribution", "distribution"),
+    ("overheat", "surchauffe"), ("oil leak", "fuite d'huile"), ("oil pump", "pompe à huile"),
+    ("oil pipe", "durite d'huile"), ("oil pres", "pression d'huile"), ("oil", "huile"),
+    ("radiator", "radiateur"), ("water pump", "pompe à eau"), ("water leak", "fuite d'eau"),
+    ("out of water", "plus d'eau"), ("water", "eau"), ("cooling", "refroidissement"),
+    ("transmission", "transmission"), ("gearbox", "boîte de vitesses"),
+    ("clutch", "embrayage"), ("driveshaft", "arbre de transmission"), ("cardan", "cardan"),
+    ("differential", "différentiel"), ("rear axle", "pont arrière"),
+    ("electric", "électricité"), ("battery", "batterie"), ("magneto", "magnéto"),
+    ("ignition", "allumage"), ("starter", "démarreur"), ("dynamo", "dynamo"),
+    ("alternator", "alternateur"), ("out of fuel", "panne sèche"),
+    ("fuel pump", "pompe à essence"), ("fuel tank", "réservoir"), ("fuel", "alimentation"),
+    ("refuelling too early", "ravitaillement trop tôt"), ("outside help", "aide extérieure"),
+    ("suspension", "suspension"), ("brake", "freins"), ("steering", "direction"),
+    ("puncture", "crevaison"), ("tyre", "pneu"), ("tire", "pneu"), ("wheel", "roue"),
+    ("hub", "moyeu"), ("chassis", "châssis"), ("bodywork", "carrosserie"),
+    ("exhaust", "échappement"), ("light", "phares"), ("withdrawn", "retirée"),
+    ("mechanical", "mécanique"), ("stopped", "arrêtée"),
+]
+
+
+def raison(e: Entry) -> str:
+    """Cause courte, en français, d'une voiture non classée ('' si inconnue)."""
+    if e.status == "CL":
+        return ""
+    r = e.reason.lower()
+    best = None
+    for kw, lab in _RAISONS:
+        i = r.find(kw)
+        if i >= 0 and (best is None or (i, -len(kw)) < best[0]):
+            best = ((i, -len(kw)), lab)
+    if best:
+        return best[1]
+    return "disqualifiée" if e.status == "DSQ" else ""
 
 
 def km_x(km: float) -> float:
@@ -333,6 +384,33 @@ def draw_rich(svg: Svg, x: float, y: float, line: list, size: float) -> None:
 
 
 # --- Lignes ------------------------------------------------------------------
+REASON_FS = MIN_FONT
+
+
+def draw_reasons(svg: Svg, y: float, g: Grid, cars: list[tuple[Entry, float, float]]) -> None:
+    """Cause d'abandon à droite de la voiture, quand elle tient avant la voiture suivante
+    du même étage (ou avant la colonne des vainqueurs)."""
+    w, h = g.car
+    placed: list[tuple[int, float, float]] = []
+    by_slot: dict[int, list[float]] = {}
+    for _, x, cy in cars:
+        by_slot.setdefault(round((cy - ROW_PAD) / g.pitch - 0.5), []).append(x)
+    for e, x, cy in cars:
+        lab = raison(e)
+        if not lab or lab in GENERIC:              # rien de plus que l'icône ou la puce
+            continue
+        x0 = x + w / 2 + (BADGE * 0.7 if icon_of(e) else 0.35)
+        slot = round((cy - ROW_PAD) / g.pitch - 0.5)
+        nxt = [xx for xx in by_slot[slot] if xx > x]
+        x1 = (min(nxt) - w / 2 - 0.4) if nxt else TXT_X - 3.0
+        x2 = x0 + tw(lab, REASON_FS, italic=True)
+        # le texte est plus haut qu'un étage : pas deux causes l'une sur l'autre
+        if x2 <= x1 and not any(abs(sl - slot) == 1 and xa < x2 and x0 < xb
+                                for sl, xa, xb in placed):
+            placed.append((slot, x0, x2))
+            svg.text(x0, y + cy + REASON_FS * 0.26, lab, REASON_FS, italic=True, fill=INK2)
+
+
 def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
              tags: list[str]) -> None:
     R = g.row
@@ -352,10 +430,6 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
     m = int(race.date[5:7])
     svg.text(YEAR_X + yw + 0.6, base, MOIS[m - 1], s_sub, fill=INK2 if m == 6 else ACCENT,
              weight=400 if m == 6 else 700)
-    arr = f"\u00a0→\u00a0{len(race.classified)}"
-    aw = tw(arr, s_main)
-    svg.text(NB_X, base, arr, s_main, fill=INK2, anchor="end")
-    svg.text(NB_X - aw - 0.5, base, str(len(race.starters)), s_main, weight=700, anchor="end")
 
     # voiture (ligne 1) + équipage (ligne 2), chacun dans une demi-ligne
     car = w.chassis.replace('"', "")
@@ -376,11 +450,15 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
         x += FW + GAP
 
     # voitures, colonne par colonne de haut en bas ; le vainqueur par-dessus
-    for e, x, cy in stacks(race, g):
+    cars = stacks(race, g)
+    for e, x, cy in cars:
         if e is w:
-            mark(svg, x, y + cy, race.marque, "cl", size=g.car, winner=True)
+            mark(svg, x, y + cy, race.marque, "cl", size=g.car, with_badge=False)
         else:
-            mark(svg, x, y + cy, marque_of(e.chassis), kind(e), size=g.car)
+            mark(svg, x, y + cy, marque_of(e.chassis), kind(e), size=g.car, with_badge=False)
+    for e, x, cy in cars:                          # pastilles par-dessus les voisines
+        badge(svg, x, y + cy, icon_of(e, e is w), g.car)
+    draw_reasons(svg, y, g, cars)
 
     # faits : étiquettes calculées + anecdote, sur 3 lignes au plus, centrées
     segs = fact_segments(race, fact, tags)
@@ -414,36 +492,28 @@ def draw_header(svg: Svg, races: list[Race]) -> None:
     cw = draw_circuit(svg, cx, y0 + 1.0, 26.0)
     x_mid = cx + cw + 9
 
-    # principe, coupé à la largeur disponible
-    width = 246 - x_mid
-    text = ("Le vainqueur est la voiture qui a parcouru la plus grande distance en 24 heures. "
-            "Chaque rectangle est une voiture au départ, placée selon la distance qu'elle a "
-            "parcourue : les abandons restent à gauche, les arrivants se regroupent derrière le "
-            "vainqueur (encadré). En un siècle, la distance parcourue a plus que doublé, sur un "
-            "circuit tracé en grande partie sur des routes ouvertes le reste de l'année.")
-    y = y0 + 2.2
-    for ln in rich_lines([(text, {})], width, 2.5):
-        draw_rich(svg, x_mid, y, ln, 2.5)
-        y += 3.2
-
-    # légende : issues
-    lx, ly = 252.0, M + 2.2
+    # légende : états, puis icônes (sur deux lignes)
+    lx, ly = x_mid, M + 2.2
     svg.text(lx, ly, "LÉGENDE", 2.4, weight=700, spacing=0.3)
+    svg.text(lx + 14, ly, "une puce = une voiture au départ, placée selon la distance "
+             "parcourue ; l'icône donne son issue", 2.4, fill=INK2, italic=True)
     ly += 4.8
-    demo = [
-        ("cl", "classée"), ("nc", "non classée"), ("dnf", "abandon (panne)"),
-        ("acc", "accident"), ("fatal", "accident mortel"), ("dsq", "disqualifiée"),
-    ]
     x = lx
-    for k, lab in demo:
-        mark(svg, x + 1.2, ly - 0.8, "Ferrari", k, size=(2.4, 1.35))
-        svg.text(x + 3.0, ly, lab, 2.4)
-        x += 5.6 + tw(lab, 2.4)
+    mark(svg, x + 1.2, ly - 0.8, "Ferrari", "cl")
+    svg.text(x + 3.0, ly, "classée (sans icône)", 2.4)
+    x += 6.0 + tw("classée (sans icône)", 2.4)
+    for i, (k, lab) in enumerate(LEGEND):
+        if i == 5:
+            ly += 4.2
+            x = lx
+        svg.add(icon(k, x + 1.1, ly - 0.85, 2.4))
+        svg.text(x + 2.8, ly, lab, 2.4)
+        x += 5.0 + tw(lab, 2.4)
 
     # constructeurs : couleur + code
     ly += 4.8
     wins = Counter(r.marque for r in held)
-    cols = 5
+    cols = 7
     entries = sorted(COLORS, key=lambda m: -wins.get(m, 0))
     for i, m in enumerate(entries):
         cx = lx + (i % cols) * 31
@@ -502,7 +572,7 @@ def draw_axis(svg: Svg, y_top: float, y_bot: float) -> None:
             lab = f"{nb(km)} km" if km else "0 km"
             for yy in (y_top - 1.2, y_bot + 3.0):
                 svg.text(x, yy, lab, MIN_FONT, fill=INK2, anchor="middle")
-    for x, lab, anc in ((BIG_X, "ANNÉE", "start"), (NB_X, "DÉP. → ARR.", "end"),
+    for x, lab, anc in ((BIG_X, "ANNÉE", "start"),
                         (TXT_X, "VAINQUEURS", "start"), (FACT_X, "DISTANCE ET FAITS MARQUANTS", "start")):
         svg.text(x, y_top - 1.2, lab, 1.9, weight=700, fill=INK2, spacing=0.15, anchor=anc)
 
@@ -510,7 +580,7 @@ def draw_axis(svg: Svg, y_top: float, y_bot: float) -> None:
 def draw_footer(svg: Svg) -> None:
     y = H - M - 3.5
     svg.text(M, y, "Sources : résultats d'après github.com/gdsotirov/lemans24 (données issues de "
-             "Wikipédia, licence CC BY-SA 3.0) ; anecdotes : Wikipédia ; drapeaux : flag-icons (MIT). "
+             f"Wikipédia, licence CC BY-SA 3.0) ; anecdotes : Wikipédia ; drapeaux : flag-icons (MIT). "
              f"{circuit.CREDIT}. Distance d'une voiture = tours × longueur du circuit.", MIN_FONT, fill=INK2)
     svg.text(M, y + 3.0, "Constructeur = celui du châssis ; la Dauer 962 (1994) et les TWR-Porsche "
              f"(1996-97) sont comptées comme Porsche. Les voitures se lisent colonne par colonne, "
@@ -541,7 +611,7 @@ def zigzag(x0: float, x1: float, y: float, amp: float = 0.55, period: float = 2.
 def draw_gap(svg: Svg, y: float, h: float, years: list[Race]) -> None:
     """Années sans course : ligne brisée (rupture d'axe) sur toute la largeur."""
     mid = y + h / 2
-    svg.add(f'<path d="{zigzag(NB_X + 1, W - M, mid)}" fill="none" stroke="{RED}" '
+    svg.add(f'<path d="{zigzag(CH_X0 - 2, W - M, mid)}" fill="none" stroke="{RED}" '
             f'stroke-width="0.25" stroke-linejoin="round"/>')
     a, b = years[0].year, years[-1].year
     lab = str(a) if a == b else f"{a}–{str(b)[2:]}"
@@ -556,6 +626,7 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
     svg = Svg()
     defs, svg.flags = flag_symbols(flag_dir)
     svg.add(defs)
+    svg.add(icon_symbols())
     # polices d'affichage intégrées (elles ne sont pas installées partout)
     svg.add(f"<style>{font_face(DISPLAY)}\n{font_face(SCRIPT)}</style>")
     svg.rect(0, 0, W, H, BG)
