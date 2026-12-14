@@ -32,12 +32,18 @@ DISPLAY, SCRIPT = "Alfa Slab One", "Pacifico"
 
 
 def disp(svg: Svg, x: float, y: float, s: str, cap: float, fill: str = INK,
-         anchor: str = "start") -> float:
+         anchor: str = "start", width: float | None = None) -> float:
     """Texte en police d'affichage, dimensionné par sa hauteur de capitales (mm).
-    Renvoie la largeur."""
+    Avec width, l'espacement des lettres est élargi pour que le texte fasse exactement
+    cette largeur (justification). Renvoie la largeur."""
     size = cap / cap_ratio(DISPLAY)
-    svg.text(x, y, s, size, family=DISPLAY, fill=fill, anchor=anchor)
-    return tw(s, size, family=DISPLAY)
+    w = tw(s, size, family=DISPLAY)
+    spacing = 0.0
+    if width is not None and len(s) > 1 and width > w:
+        spacing = round((width - w) / (len(s) - 1), 3)
+        w = width
+    svg.text(x, y, s, size, family=DISPLAY, fill=fill, anchor=anchor, spacing=spacing)
+    return w
 
 # --- Format & grille (mm) -------------------------------------------------
 W, H = 420.0, 594.0
@@ -715,6 +721,7 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
 CIRC_H = 50.0                # hauteur du tracé du circuit : déborde de l'en-tête
 LEG_FS = 2.2                 # corps du texte de la légende
 LEG_GAP = 3.0                # entre deux colonnes de la légende
+LEG_SIDE = 4.0               # blanc minimal de part et d'autre de la légende
 
 
 def circuit_box() -> tuple[float, float, float, float]:
@@ -724,33 +731,58 @@ def circuit_box() -> tuple[float, float, float, float]:
     return (W - M - 1.0 - w, M + 0.5, W - M - 1.0, M + 0.5 + CIRC_H)
 
 
+def circuit_left(y: float) -> float:
+    """Bord gauche du tracé du circuit à la hauteur y (dans l'en-tête, c'est la ligne
+    droite des Hunaudières, en biais)."""
+    x0, y0, x1, y1 = circuit_box()
+    (ax, ay), (bx, by) = circuit.STRAIGHT
+    fy = (y - y0) / (y1 - y0)
+    t = min(1.0, max(0.0, (fy - ay) / (by - ay)))
+    return x0 + (ax + t * (bx - ax)) * (x1 - x0)
+
+
 def legend_columns(races: list[Race]) -> list[tuple[str, list[tuple[str, object]]]]:
-    """Légende en quatre colonnes de 7 : issues (2), constructeurs (2). Chaque colonne
-    porte un intertitre ('' pour la suite de la précédente)."""
+    """Légende en cinq colonnes : issues (7 + 6), constructeurs (7 + 4 + 3, la dernière
+    colonne se glisse au-dessus de la ligne droite du circuit). Chaque colonne porte un
+    intertitre ('' pour la suite de la précédente)."""
     held = [r for r in races if not r.cancelled]
     wins = Counter(r.marque for r in held)
     issues = [("car", ("Ferrari", "classée"))] + [("icon", kl) for kl in LEGEND]
     makers = [("car", (m, m + (f" · {wins[m]}" if wins.get(m) else "")))
               for m in sorted(COLORS, key=lambda m: -wins.get(m, 0))]
     return [("ISSUE DE LA VOITURE", issues[:7]), ("", issues[7:]),
-            ("CONSTRUCTEURS · VICTOIRES", makers[:7]), ("", makers[7:])]
+            ("CONSTRUCTEURS · VICTOIRES", makers[:7]), ("", makers[7:11]),
+            ("", makers[11:])]
 
 
-def legend_width(races: list[Race]) -> float:
-    cols = legend_columns(races)
-    return (sum(max(3.2 + tw(d[1], LEG_FS) for _, d in it) for _, it in cols)
-            + LEG_GAP * (len(cols) - 1))
+LEG_TITLE = 0.85             # corps des intertitres de la légende (× LEG_FS)
 
 
-def draw_legend(svg: Svg, races: list[Race], x1: float, y0: float, h: float) -> None:
-    """Légende en grille, calée à droite sur x1, sur la hauteur h depuis y0."""
+def legend_boxes(races: list[Race], h: float) -> tuple[list[tuple[float, float]], float]:
+    """Encombrement de chaque ligne de la légende haute de h : (x de fin, y de base),
+    x compté depuis le bord gauche de la légende, y depuis son haut ; plus la largeur
+    totale en dernier élément."""
     cols = legend_columns(races)
     lh = h / 8                                    # intertitre + 7 lignes
-    widths = [max(3.2 + tw(d[1], LEG_FS) for _, d in items) for _, items in cols]
-    x = x1 - sum(widths) - LEG_GAP * (len(cols) - 1)
-    for (title, items), cw in zip(cols, widths):
+    out, x = [], 0.0
+    for title, items in cols:
+        cw = max(3.2 + tw(d[1], LEG_FS) for _, d in items)
         if title:
-            svg.text(x, y0 + lh * 0.7, title, LEG_FS * 0.85, weight=700, spacing=0.25)
+            out.append((x + tw(title, LEG_FS * LEG_TITLE, weight=700)
+                        + 0.25 * len(title), lh * 0.7))
+        out += [(x + 3.2 + tw(d[1], LEG_FS), (i + 1.75) * lh) for i, (_, d) in enumerate(items)]
+        x += cw + LEG_GAP
+    return out, x - LEG_GAP
+
+
+def draw_legend(svg: Svg, races: list[Race], x: float, y0: float, h: float) -> None:
+    """Légende en grille, à partir de x, sur la hauteur h depuis y0."""
+    cols = legend_columns(races)
+    lh = h / 8                                    # intertitre + 7 lignes
+    for title, items in cols:
+        cw = max(3.2 + tw(d[1], LEG_FS) for _, d in items)
+        if title:
+            svg.text(x, y0 + lh * 0.7, title, LEG_FS * LEG_TITLE, weight=700, spacing=0.25)
         for i, (kind_, data) in enumerate(items):
             cy = y0 + (i + 1.75) * lh
             if kind_ == "car":
@@ -775,24 +807,32 @@ def draw_header(svg: Svg, races: list[Race], lines: list[tuple[str, str]]) -> No
     w1 = disp(svg, x, y0 + hc, "HEURES", hc)
     w2 = disp(svg, x, y0 + big, "DU MANS", hc)
     # sous-titre sur les deux lignes du titre : « 1923  toutes les courses » /
-    # « 2026  toutes les voitures », années à la hauteur de HEURES, phrases ajustées à la
-    # place qui reste avant la légende
+    # « 2026  toutes les voitures », années à la hauteur de HEURES ; les deux années et les
+    # deux phrases sont justifiées (même largeur, en espaçant les lettres de la plus courte)
     sx = x + max(w1, w2) + 8.0
-    leg_x1 = circuit_box()[0] - 4.0
-    sub_end_max = leg_x1 - legend_width(races) - 5.0
+    # légende : la plus à droite possible sans toucher la ligne droite du circuit (en
+    # biais : la dernière colonne, courte, passe au-dessus) ; reach = place entre le bord
+    # gauche de la légende et le circuit, au plus juste
+    ly, lh = y0 - 0.5, big + 1.5
+    boxes, _ = legend_boxes(races, lh)
+    reach = min(circuit_left(ly + by) - bx for bx, by in boxes)
     yw = max(tw(yr, hc / cap_ratio(DISPLAY), family=DISPLAY) for yr, _ in lines)
     tx = sx + yw + 3.5
     pw = max(tw(t, 1.0, family=DISPLAY) for _, t in lines)       # largeur pour 1 mm de corps
-    pcap = min(hc, (sub_end_max - tx) / pw * cap_ratio(DISPLAY))
-    for (yr, t), base in zip(lines, (y0 + hc, y0 + big)):
-        disp(svg, sx, base, yr, hc, fill=RED)
-        disp(svg, tx, base, t, pcap)
+    pcap = min(hc, (reach - 2 * LEG_SIDE - tx) / pw * cap_ratio(DISPLAY))
     sub_end = tx + pw * pcap / cap_ratio(DISPLAY)
-    draw_legend(svg, races, leg_x1, y0 - 0.5, big + 1.5)
+    for (yr, t), base in zip(lines, (y0 + hc, y0 + big)):
+        disp(svg, sx, base, yr, hc, fill=RED, width=yw)
+        disp(svg, tx, base, t, pcap, width=sub_end - tx)
+    # autant de blanc à gauche de la légende (sous-titre) qu'à sa droite (circuit)
+    free = reach - sub_end
+    draw_legend(svg, races, sub_end + free / 2, ly, lh)
     if pcap < hc * 0.5:
         svg.warnings.append(f"sous-titre écrasé : capitales de {pcap:.1f} mm")
-    assert sub_end <= leg_x1 - legend_width(races)
-    svg.line(M, M + HEADER - 2, W - M, M + HEADER - 2, stroke=INK, width=0.5)
+    assert free >= 2 * LEG_SIDE
+    # filet sous l'en-tête, arrêté avant le tracé du circuit
+    yl = M + HEADER - 2
+    svg.line(M, yl, circuit_left(yl) - 2.0, yl, stroke=INK, width=0.5)
 
 
 def draw_circuit(svg: Svg, x: float, y: float, h: float) -> float:
