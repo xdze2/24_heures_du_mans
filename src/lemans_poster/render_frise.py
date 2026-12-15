@@ -224,10 +224,14 @@ def trophy_at(x: float, y: float, size: tuple[float, float],
     return x + size[0] / 2 + s * 0.5, min(max(y, row[0] + s / 2), row[1] - s / 2), s
 
 
+def trophy_radius(size: tuple[float, float]) -> float:
+    """Rayon de la pastille du trophée, liseré et filet compris (mm)."""
+    return badge_size(size) * WIN_BADGE * 0.58 + WIN_RING / 2 + WIN_EDGE
+
+
 def trophy_cover(size: tuple[float, float]) -> float:
     """Largeur de la voiture du vainqueur que recouvre la pastille du trophée (mm)."""
-    s = badge_size(size) * WIN_BADGE
-    return s * 0.58 + WIN_RING / 2 + WIN_EDGE - s * 0.5
+    return trophy_radius(size) - badge_size(size) * WIN_BADGE * 0.5
 
 
 def badge_reach(key: str, size: tuple[float, float]) -> float:
@@ -242,6 +246,7 @@ def badge_size(size: tuple[float, float] = CAR) -> float:
 
 CODE_FONT = "Roboto Condensed"    # codes des voitures
 CODE_WEIGHT = 700            # graisse des codes
+NAME_SX = 0.85               # un nom qui ne tient nulle part est resserré jusqu'à tant
 NAME_FONT = "DejaVu Sans"    # nom d'une marque à côté de sa puce, condensé : lisible en tout petit
 CODE_K = 0.74                # corps des codes de 3 lettres, et corps minimal, en hauteur de voiture
 CODE_CAP = 0.72              # capitales des codes de 1 ou 2 lettres, en hauteur de voiture
@@ -628,17 +633,34 @@ def slot_of(cy: float, g: Grid) -> int:
     return round((cy - ROW_PAD) / g.pitch - 0.5)
 
 
-def label_spot(g: Grid, cars: Cars, placed: list[Spot], e: Entry, x: float, cy: float,
-               width: float, x_end: float) -> Spot | None:
-    """Place d'une étiquette à droite de la voiture : avant la voiture suivante du même
-    étage (ou avant l'étiquette du vainqueur, qui commence en x_end), et pas au-dessus
-    ni au-dessous d'une étiquette déjà posée (le texte est plus haut qu'un étage)."""
+def trophy_span(race: Race, g: Grid, cars: Cars, cy: float,
+                half_h: float) -> tuple[float, float]:
+    """Début et fin (mm) du trophée à la hauteur d'une étiquette cy ± half_h ; un
+    intervalle vide s'il passe au-dessus ou au-dessous."""
+    x, wy = next((x, c) for e, x, c in cars if e is race.winner)
+    tx, ty, _ = trophy_at(x, wy, g.car, (0.1, g.row(race.year) - 0.1))
+    rad = trophy_radius(g.car) + 0.2
+    dy = max(0.0, abs(ty - cy) - half_h)
+    if dy >= rad:
+        return math.inf, -math.inf
+    half = math.sqrt(rad * rad - dy * dy)
+    return tx - half, tx + half
+
+
+def label_spot(race: Race, g: Grid, cars: Cars, placed: list[Spot], e: Entry, x: float,
+               cy: float, width: float, x_end: float, size: float) -> Spot | None:
+    """Place d'une étiquette (au corps size) à droite de la voiture : avant la voiture suivante du même
+    étage (ou avant l'étiquette du vainqueur, qui commence en x_end), pas sur le trophée, ni
+    au-dessus ni au-dessous d'une étiquette déjà posée (le texte est plus haut qu'un étage)."""
     w = g.car[0]
     slot = slot_of(cy, g)
     x0 = x + w / 2 + (badge_reach(icon_of(e), g.car) + 0.15 if icon_of(e) else 0.35)
     nxt = [xx for _, xx, c in cars if xx > x and slot_of(c, g) == slot]
     x1 = (min(nxt) - w / 2 - 0.4) if nxt else x_end - 1.5
     x2 = x0 + width
+    t0, t1 = trophy_span(race, g, cars, cy, size * 0.45)
+    if x0 < t1 and t0 < x2:
+        return None
     if x2 <= x1 and not any(abs(sl - slot) <= 1 and xa < x2 and x0 < xb
                             for sl, xa, xb in placed):
         return slot, x0, x2
@@ -650,27 +672,31 @@ def is_rare(marque: str) -> bool:
     return marque not in COLORS
 
 
-def first_names(races: list[Race], g: Grid, x_label: dict[int, float]) -> dict[int, set[int]]:
+def first_names(races: list[Race], g: Grid, x_label: dict[int, float]) -> dict[int, dict[int, float]]:
     """Pour chaque marque rare, la première voiture (dans l'ordre des années) à côté de
-    laquelle son nom tient : {année: {id(voiture)}}."""
+    laquelle son nom tient, resserré (NAME_SX) s'il ne tient nulle part sinon :
+    {année: {id(voiture): largeur relative}}."""
     seen: set[str] = set()
-    out: dict[int, set[int]] = {}
-    for r in races:
-        cars, placed = stacks(r, g), []
-        for e, x, cy in cars:
-            m = marque_of(e.chassis)
-            if e is r.winner or not is_rare(m) or m in seen or m.upper() == code(m).upper():
-                continue
-            spot = label_spot(g, cars, placed, e, x, cy, name_width(m, g), x_label[r.year])
-            if spot:
-                placed.append(spot)
-                seen.add(m)
-                out.setdefault(r.year, set()).add(id(e))
+    out: dict[int, dict[int, float]] = {}
+    placed: dict[int, list[Spot]] = {r.year: [] for r in races}
+    for sx in (1.0, NAME_SX):
+        for r in races:
+            cars = stacks(r, g)
+            for e, x, cy in cars:
+                m = marque_of(e.chassis)
+                if e is r.winner or not is_rare(m) or m in seen or m.upper() == code(m).upper():
+                    continue
+                spot = label_spot(r, g, cars, placed[r.year], e, x, cy, name_width(m, g) * sx,
+                                  x_label[r.year], g.car[1] * CODE_K)
+                if spot:
+                    placed[r.year].append(spot)
+                    seen.add(m)
+                    out.setdefault(r.year, {})[id(e)] = sx
     return out
 
 
-def draw_labels(svg: Svg, y: float, g: Grid, cars: Cars, x_end: float,
-                names: set[int]) -> None:
+def draw_labels(svg: Svg, y: float, race: Race, g: Grid, cars: Cars, x_end: float,
+                names: dict[int, float]) -> None:
     """Noms des marques rares (voir first_names), puis causes d'abandon là où il reste
     de la place."""
     placed: list[Spot] = []
@@ -678,14 +704,18 @@ def draw_labels(svg: Svg, y: float, g: Grid, cars: Cars, x_end: float,
     todo += [(e, x, cy, raison(e), False) for e, x, cy in cars
              if raison(e) and raison(e) not in GENERIC]   # sinon rien de plus que l'icône
     for e, x, cy, text, is_name in todo:
-        width = name_width(text, g) if is_name else tw(text, REASON_FS, italic=True)
-        spot = label_spot(g, cars, placed, e, x, cy, width, x_end)
+        sx = names[id(e)] if is_name else 1.0
+        fs = g.car[1] * CODE_K if is_name else REASON_FS
+        width = name_width(text, g) * sx if is_name else tw(text, fs, italic=True)
+        spot = label_spot(race, g, cars, placed, e, x, cy, width, x_end, fs)
         if not spot:
             continue
         placed.append(spot)
         if is_name:              # en maigre et gris
-            fs = g.car[1] * CODE_K
-            svg.add(f'<text x="{spot[1]:.2f}" y="{y + cy + fs * 0.36:.2f}" fill="{INK2}" '
+            at = f'x="{spot[1]:.2f}" y="{y + cy + fs * 0.36:.2f}"'
+            if sx < 1:
+                at = f'transform="translate({spot[1]:.2f} {y + cy + fs * 0.36:.2f}) scale({sx} 1)"'
+            svg.add(f'<text {at} fill="{INK2}" '
                     f"style=\"font-family:'{NAME_FONT}';font-size:{fs:.2f}px;font-weight:400;"
                     f'font-stretch:condensed">{escape(text)}</text>')
         else:
@@ -700,7 +730,7 @@ def name_width(name: str, g: Grid) -> float:
 
 def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
              tags: list[str], more: list[tuple[int, str]], bg: str, x0: float,
-             x_end: float, big: bool, names: set[int] = frozenset()) -> None:
+             x_end: float, big: bool, names: dict[int, float] | None = None) -> None:
     R = g.row(race.year)
     low = race.year in g.low       # ligne basse : tout le texte sur une ligne
     w = race.winner
@@ -749,7 +779,7 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
     # à droite de la puce du vainqueur, sur une ligne repère de l'axe :
     # ligne 1, voiture · distance · équipage ; ligne 2, les faits (ligne basse : les faits
     # suivent l'équipage, sur la même ligne)
-    draw_labels(svg, y, g, cars, x0, names)
+    draw_labels(svg, y, race, g, cars, x0, names or {})
     if low:
         y1 = yc
     car = w.chassis.replace('"', "")
@@ -1360,7 +1390,7 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
         f = facts.get(r.year, {}).get("texte")
         draw_row(svg, y, g, r, f, tags.get(r.year, []), more.get(r.year, []),
                  BAND if n % 2 else BG, x_label[r.year], x_end(y, h),
-                 big=r.year % 5 == 0, names=names.get(r.year, set()))
+                 big=r.year % 5 == 0, names=names.get(r.year))
         n += 1
     draw_circuit(svg, circ, box[0], box[1], CIRC_H)
     draw_footer(svg)
