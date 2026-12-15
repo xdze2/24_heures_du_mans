@@ -3,7 +3,31 @@
 Aperçu de l'affiche à chaque commit, du plus récent au plus ancien (régénéré avec
 `lemans-poster build --no-pdf` sur chaque commit, avec les données actuelles de `data/`).
 Cliquer sur une image pour la voir en grand. Les commits qui ne touchent que la documentation ou
-les images (19, 21) ne sont pas listés.
+les images (19, 21, 30) ne sont pas listés.
+
+## 34 · `74b207d` · 2026-12-15
+
+Frise : les étiquettes évitent le trophée du vainqueur (Glickenhaus passe en 2023), un nom de marque qui ne tient nulle part est resserré jusqu'à 85 % (six noms de plus)
+
+<a href="images/historique/34-74b207d.png"><img src="images/historique/34-74b207d.png" width="420" alt="Aperçu au commit 74b207d"></a>
+
+## 33 · `c542609` · 2026-12-15
+
+Frise : codes des puces en Roboto Condensed gras, icônes rentrées de 0,4 mm et pouvant couvrir 40 % de la dernière lettre, chaque puce par-dessus l'icône de sa voisine de gauche, code du vainqueur dégagé du trophée ; polices dans le dépôt avec leurs licences (celles du système sont ignorées)
+
+<a href="images/historique/33-c542609.png"><img src="images/historique/33-c542609.png" width="420" alt="Aperçu au commit c542609"></a>
+
+## 32 · `debbaf4` · 2026-12-15
+
+Frise : petites années dans la police des grandes (Alfa Slab One), amincies de 0,12 mm par un contour couleur du fond
+
+<a href="images/historique/32-debbaf4.png"><img src="images/historique/32-debbaf4.png" width="420" alt="Aperçu au commit debbaf4"></a>
+
+## 31 · `1ae13df` · 2026-12-15
+
+Frise : icônes des voitures à 1,6 mm (au lieu de 1,27), contour blanc de 0,12 mm suivant leur silhouette au lieu d'une pastille, codes élargis à côté des icônes étroites, trophée du vainqueur inchangé
+
+<a href="images/historique/31-1ae13df.png"><img src="images/historique/31-1ae13df.png" width="420" alt="Aperçu au commit 1ae13df"></a>
 
 ## 29 · `cae46a6` · 2026-12-14
 

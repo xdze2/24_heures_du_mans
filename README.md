@@ -62,6 +62,11 @@ Le dossier `data/` n'est pas versionné.
 - Code des puces : capitales à 72 % de la hauteur de la puce pour 1 ou 2 lettres
   (`CODE_CAP`), serrées au plus à 75 % puis réduites (jamais sous `CODE_K`) quand une
   icône prend la place ; 3 lettres au corps `CODE_K`.
+- Icônes d'issue (1,6 mm) : un contour blanc suit leur silhouette (`BADGE_EDGE`). Une icône
+  peut couvrir 40 % de la dernière lettre du code (`CODE_UNDER`), jamais un code d'une seule
+  lettre ; chaque puce passe par-dessus l'icône de sa voisine de gauche.
+- Noms des marques rares : écrits une fois, à côté de la première voiture où ils tiennent,
+  sans toucher le trophée ; resserrés à 85 % (`NAME_SX`) s'ils ne tiennent nulle part.
 - Circuit en haut à droite, nord en haut, 70 mm de haut (`CIRC_H`), sur fond uni (le
   texte des premières lignes s'arrête avant, `CIRC_CLEAR`) : tracé OSM dans le sens de la
   course depuis la ligne de départ, noms des virages le long du tracé (`LANDMARKS` dans
