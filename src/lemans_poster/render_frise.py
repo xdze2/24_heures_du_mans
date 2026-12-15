@@ -18,7 +18,7 @@ from . import circuit
 from .faits import auto_tags, curated, extras
 from .flags import flag_symbols
 from .icons import GENERIC, GOLD, LEGEND, OF_LABEL, half_width, icon, icon_symbols
-from .fonts import cap_ratio, font_face
+from .fonts import cap_ratio, font_face, ref_font
 from .render import INK, SANS, Svg, nb, on_color, tw
 
 # --- Palette inspirée de l'affiche de 1956 (Geo Ham) -----------------------------
@@ -178,7 +178,7 @@ WIN_BADGE = 2.0              # le trophée du vainqueur, en multiple d'une icôn
 WIN_RING = 0.26              # liseré or de sa pastille (1 px à 96 dpi), en mm
 WIN_EDGE = 0.26              # filet noir autour du liseré or (1 px à 96 dpi), en mm
 WIN_TILT = 15                # inclinaison du trophée, en degrés
-BADGE_IN = 0.1               # l'icône rentre d'autant dans sa voiture (mm)
+BADGE_IN = 0.4               # l'icône rentre d'autant dans sa voiture (mm)
 BADGE_EDGE = 0.12            # contour blanc de l'icône, qui suit sa silhouette (mm)
 
 
@@ -224,6 +224,12 @@ def trophy_at(x: float, y: float, size: tuple[float, float],
     return x + size[0] / 2 + s * 0.5, min(max(y, row[0] + s / 2), row[1] - s / 2), s
 
 
+def trophy_cover(size: tuple[float, float]) -> float:
+    """Largeur de la voiture du vainqueur que recouvre la pastille du trophée (mm)."""
+    s = badge_size(size) * WIN_BADGE
+    return s * 0.58 + WIN_RING / 2 + WIN_EDGE - s * 0.5
+
+
 def badge_reach(key: str, size: tuple[float, float]) -> float:
     """Du bord droit de la voiture au bord de l'icône, contour blanc compris (mm) ; de
     l'autre côté, l'icône avance dans la voiture de 2 × BADGE_IN de plus."""
@@ -234,18 +240,26 @@ def badge_size(size: tuple[float, float] = CAR) -> float:
     return max(BADGE, BADGE * size[1] / CAR[1]) if size != CAR else BADGE
 
 
-CODE_FONT = ("DejaVu Sans", "condensed")    # codes des voitures : lisible en tout petit
+CODE_FONT = "Roboto Condensed"    # codes des voitures
+CODE_WEIGHT = 700            # graisse des codes
+NAME_FONT = "DejaVu Sans"    # nom d'une marque à côté de sa puce, condensé : lisible en tout petit
 CODE_K = 0.74                # corps des codes de 3 lettres, et corps minimal, en hauteur de voiture
 CODE_CAP = 0.72              # capitales des codes de 1 ou 2 lettres, en hauteur de voiture
 CODE_SX = 0.75               # code serré au plus à tant, puis son corps diminue (jusqu'à CODE_K)
+CODE_UNDER = 0.4             # part de la dernière lettre d'un code qui peut passer sous l'icône
 CODE_PAD = 0.05              # jour à gauche et à droite du code dans sa puce (mm)
 
 
 @lru_cache
-def _code_font(style: str = "Condensed Bold") -> ImageFont.FreeTypeFont:
-    path = subprocess.run(["fc-match", "-f", "%{file}", f"DejaVu Sans:style={style}"],
+def _ref_font(pattern: str) -> ImageFont.FreeTypeFont:
+    """Police (motif fontconfig) au corps 1000, pour les mesures."""
+    path = subprocess.run(["fc-match", "-f", "%{file}", pattern],
                           capture_output=True, text=True).stdout.strip()
     return ImageFont.truetype(path, 1000)
+
+
+def _code_font() -> ImageFont.FreeTypeFont:
+    return ref_font(CODE_FONT, CODE_WEIGHT, False, False)
 
 
 @lru_cache
@@ -255,40 +269,42 @@ def _code_cap() -> float:
 
 
 def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, float] = CAR,
-         winner: bool = False, with_badge: bool = True, left: str | None = None,
-         part: str = "all") -> None:
+         winner: bool = False, with_badge: bool = True, left: str | None = None) -> None:
     """Une voiture : rectangle arrondi, plein, au code du constructeur. Le vainqueur et
     toute voiture non classée portent une icône (voir badge) ; avec left (la clé
-    de l'icône), le code est calé à gauche, pour ne pas passer sur l'icône. part : « shape » (le rectangle
-    seul), « code » (le texte seul) ou « all »."""
+    de l'icône), le code est calé à gauche, et seule sa dernière lettre peut passer en
+    partie sous l'icône (CODE_UNDER)."""
     c = color(marque)
     w, h = size
     x0, y0, rx = x - w / 2, y - h / 2, h * 0.28
-    if part != "code":
-        svg.add(f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" '
-                f'rx="{rx:.2f}" fill="{c}"/>')
-    if part == "shape":
-        return
+    svg.add(f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{w:.2f}" height="{h:.2f}" '
+            f'rx="{rx:.2f}" fill="{c}"/>')
     txt = on_color(c)
     cd = code(marque)
     pad = CODE_PAD
-    # avec icône : le texte s'arrête au contour blanc de l'icône (voir badge, icon)
-    room = w - pad - badge_reach(left, size) - 2 * BADGE_IN - 0.05 \
-        if left else w - 2 * pad
+    # avec icône : le texte s'arrête au contour blanc de l'icône (voir badge, icon), sauf
+    # une part de la dernière lettre, jamais celle d'un code d'une seule lettre
+    if left == "win":
+        room = w - pad - trophy_cover(size) - 0.05
+    elif left:
+        room = w - pad - badge_reach(left, size) - 2 * BADGE_IN - 0.05
+    else:
+        room = w - 2 * pad
     # 1 ou 2 lettres : capitales à CODE_CAP de la hauteur ; trop large, le code est serré
     # jusqu'à CODE_SX puis son corps diminue, sans descendre sous celui des codes de 3
     # lettres (h × CODE_K), qui sont seulement serrés
     ln = _code_font().getlength(cd) / 1000
+    if left and len(cd) > 1:     # longueur à loger à gauche de l'icône
+        ln -= CODE_UNDER * _code_font().getlength(cd[-1]) / 1000
     fs = h * CODE_K
     if len(cd) <= 2:
         fs = max(fs, min(h * CODE_CAP / _code_cap(), room / (ln * CODE_SX)))
     sx = min(1.0, room / (ln * fs))
-    family, stretch = CODE_FONT
     tx, anchor = (x0 + pad, "start") if left else (x, "middle")
     svg.add(f'<text transform="translate({tx:.2f} {y + fs * _code_cap() / 2:.2f}) scale({sx:.3f} 1)" '
             f'text-anchor="{anchor}" fill="{txt}" '
-            f"style=\"font-family:'{family}';font-size:{fs:.2f}px;font-weight:700;"
-            f'font-stretch:{stretch}">{escape(cd)}</text>')
+            f"style=\"font-family:'{CODE_FONT}';font-size:{fs:.2f}px;"
+            f"font-weight:{CODE_WEIGHT}\">{escape(cd)}</text>")
     if with_badge:
         badge(svg, x, y, "win" if winner else k if k in ("acc", "fatal", "dsq") else None, size)
 
@@ -667,20 +683,19 @@ def draw_labels(svg: Svg, y: float, g: Grid, cars: Cars, x_end: float,
         if not spot:
             continue
         placed.append(spot)
-        if is_name:              # comme le code des puces, en maigre et gris
+        if is_name:              # en maigre et gris
             fs = g.car[1] * CODE_K
-            family, stretch = CODE_FONT
             svg.add(f'<text x="{spot[1]:.2f}" y="{y + cy + fs * 0.36:.2f}" fill="{INK2}" '
-                    f"style=\"font-family:'{family}';font-size:{fs:.2f}px;font-weight:400;"
-                    f'font-stretch:{stretch}">{escape(text)}</text>')
+                    f"style=\"font-family:'{NAME_FONT}';font-size:{fs:.2f}px;font-weight:400;"
+                    f'font-stretch:condensed">{escape(text)}</text>')
         else:
             svg.text(spot[1], y + cy + REASON_FS * 0.26, text, REASON_FS, italic=True,
                      fill=INK2)
 
 
 def name_width(name: str, g: Grid) -> float:
-    """Largeur du nom d'une marque, écrit comme le code des puces mais en maigre."""
-    return _code_font("Condensed").getlength(name) * g.car[1] * CODE_K / 1000
+    """Largeur du nom d'une marque, écrit à droite de sa puce."""
+    return _ref_font(f"{NAME_FONT}:style=Condensed").getlength(name) * g.car[1] * CODE_K / 1000
 
 
 def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
@@ -716,19 +731,20 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
 
     # voitures, colonne par colonne de haut en bas ; le vainqueur par-dessus
     cars = stacks(race, g)
-    # puces, puis icônes par-dessus les voisines, puis codes par-dessus tout : l'icône
-    # d'une voiture ne cache jamais le code de la suivante
-    def chip(e, x, cy, part):
+    # de gauche à droite, chaque puce avec son code puis son icône : une puce passe
+    # par-dessus l'icône de sa voisine de gauche ; le trophée du vainqueur en dernier
+    def chip(e, x, cy):
         m = race.marque if e is w else marque_of(e.chassis)
         mark(svg, x, y + cy, m, "cl" if e is w else kind(e), size=g.car, with_badge=False,
-             left=None if e is w else icon_of(e), part=part)
+             left=icon_of(e, e is w))
     row = (y + 0.1, y + R - 0.1)
+    for e, x, cy in sorted(cars, key=lambda c: (c[1], c[2])):
+        chip(e, x, cy)
+        if e is not w:
+            badge(svg, x, y + cy, icon_of(e), g.car)
     for e, x, cy in cars:
-        chip(e, x, cy, "shape")
-    for e, x, cy in cars:
-        badge(svg, x, y + cy, icon_of(e, e is w), g.car, row=row)
-    for e, x, cy in cars:
-        chip(e, x, cy, "code")
+        if e is w:
+            badge(svg, x, y + cy, "win", g.car, row=row)
 
     # à droite de la puce du vainqueur, sur une ligne repère de l'axe :
     # ligne 1, voiture · distance · équipage ; ligne 2, les faits (ligne basse : les faits
@@ -1264,7 +1280,7 @@ def render(races: list[Race], flag_dir: Path) -> tuple[str, list[str]]:
     svg.add(defs)
     svg.add(icon_symbols())
     # polices d'affichage intégrées (elles ne sont pas installées partout)
-    svg.add(f"<style>{font_face(DISPLAY)}\n{font_face(SCRIPT)}</style>")
+    svg.add(f"<style>{font_face(DISPLAY)}\n{font_face(SCRIPT)}\n{font_face(CODE_FONT)}</style>")
     svg.rect(0, 0, W, H, BG)
     held = [r for r in races if not r.cancelled]
     # le tracé du circuit (OSM) est lu dans raw/, à côté du dossier des drapeaux

@@ -1,11 +1,18 @@
-"""Mesure de la largeur des textes avec les vraies polices (via Pillow)."""
+"""Mesure de la largeur des textes avec les vraies polices (via Pillow).
+
+Les polices sont dans `polices/` ; fontconfig (donc fc-match et Inkscape) ne voit qu'elles."""
 
 from __future__ import annotations
 
+import os
 import subprocess
 from functools import lru_cache
+from pathlib import Path
 
 from PIL import ImageFont
+
+# hérité par les sous-processus : fc-match, inkscape
+os.environ["FONTCONFIG_FILE"] = str(Path(__file__).resolve().parent / "polices" / "fonts.conf")
 
 _REF = 1000  # taille de référence pour la mesure
 
@@ -17,7 +24,7 @@ def _path(pattern: str) -> str:
 
 
 @lru_cache
-def _font(family: str, weight: int, italic: bool, condensed: bool) -> ImageFont.FreeTypeFont:
+def ref_font(family: str, weight: int, italic: bool, condensed: bool) -> ImageFont.FreeTypeFont:
     style = "Italic" if italic else ""
     if family == "Arvo":
         style = ("Bold " if weight >= 600 else "") + style
@@ -44,13 +51,13 @@ def _font(family: str, weight: int, italic: bool, condensed: bool) -> ImageFont.
 def text_width(text: str, size: float, family: str = "Ubuntu Sans", weight: int = 400,
                italic: bool = False, condensed: bool = True) -> float:
     """Largeur en unités du document (mm) pour une taille de police `size` (mm)."""
-    return _font(family, weight, italic, condensed).getlength(text) * size / _REF
+    return ref_font(family, weight, italic, condensed).getlength(text) * size / _REF
 
 
 @lru_cache
 def cap_ratio(family: str, weight: int = 400) -> float:
     """Hauteur des capitales / taille de police (pour aligner des tailles différentes)."""
-    f = _font(family, weight, False, False)
+    f = ref_font(family, weight, False, False)
     top, bottom = f.getbbox("H")[1], f.getbbox("H")[3]
     return (bottom - top) / _REF
 

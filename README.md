@@ -35,7 +35,11 @@ uv run lemans-poster tuiles-a4        # découpe data/out/affiche-frise.pdf en 4
 `build --layout colonnes` produit l'ancienne mise en page (v0). `build` affiche aussi des
 avertissements (texte trop long, place manquante) et la géométrie retenue.
 
-Nécessite Inkscape (export PDF/PNG) et les polices Arvo, Ubuntu Sans et DejaVu Sans.
+Nécessite Inkscape (export PDF/PNG), Ghostscript (`make a4`) et fontconfig (`fc-match`).
+Les polices sont dans le dépôt (`src/lemans_poster/polices/`) : rien à installer, et celles
+du système sont ignorées. Titre et années en Alfa Slab One, codes des puces en Roboto Condensed,
+textes en Ubuntu Sans, noms des marques en DejaVu Sans Condensed, longueur du circuit en
+Pacifico ; Arvo ne sert qu'à l'ancienne mise en page.
 Le dossier `data/` n'est pas versionné.
 
 ## Mise en page de la frise
@@ -80,7 +84,7 @@ Le dossier `data/` n'est pas versionné.
 - `faits.py` / `faits.toml` : faits marquants.
 - `render_frise.py` : mise en page « frise » (par défaut), SVG en mm.
 - `render.py` : ancienne mise en page en colonnes (v0).
-- `fonts.py` : mesure des textes avec les vraies polices.
+- `fonts.py` : mesure des textes avec les vraies polices (`polices/`).
 - `icons.py` : icônes vectorielles (issue de chaque voiture, vainqueur).
 - `flags.py` : drapeaux des pilotes.
 - `circuit.py` : tracé du circuit de la Sarthe d'après OpenStreetMap (`fetch`, `load`).
@@ -89,5 +93,7 @@ Le dossier `data/` n'est pas versionné.
 ## Licence
 
 - Code : MIT (`LICENSE`).
+- Polices : licences libres de chaque police (OFL, Ubuntu Font Licence, DejaVu), dans
+  `src/lemans_poster/polices/licences/`.
 - Affiche : CC BY-NC-SA 4.0, sauf les éléments repris (tracé du circuit : données
   © contributeurs OpenStreetMap, ODbL ; drapeaux en MIT) : voir `LICENSE-affiche.md`.

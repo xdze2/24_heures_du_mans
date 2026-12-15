@@ -3,7 +3,8 @@
 
 RUN  := uv run lemans-poster
 OUT  := data/out
-SRC  := $(wildcard src/lemans_poster/*.py src/lemans_poster/*.toml) pyproject.toml
+SRC  := $(wildcard src/lemans_poster/*.py src/lemans_poster/*.toml \
+                   src/lemans_poster/polices/*) pyproject.toml
 RAW  := data/raw/races.csv data/raw/osm-circuit.json data/raw/osm-batiments.json
 
 .PHONY: all apercu pdf a4 readme fetch clean
