@@ -33,17 +33,20 @@ DISPLAY, SCRIPT = "Alfa Slab One", "Pacifico"
 
 
 def disp(svg: Svg, x: float, y: float, s: str, cap: float, fill: str = INK,
-         anchor: str = "start", width: float | None = None) -> float:
+         anchor: str = "start", width: float | None = None,
+         thin: tuple[str, float] | None = None) -> float:
     """Texte en police d'affichage, dimensionné par sa hauteur de capitales (mm).
     Avec width, l'espacement des lettres est élargi pour que le texte fasse exactement
-    cette largeur (justification). Renvoie la largeur."""
+    cette largeur (justification). thin = (couleur du fond, mm) amincit les traits d'autant,
+    par un contour de la couleur du fond (la police n'a qu'une graisse). Renvoie la largeur."""
     size = cap / cap_ratio(DISPLAY)
     w = tw(s, size, family=DISPLAY)
     spacing = 0.0
     if width is not None and len(s) > 1 and width > w:
         spacing = round((width - w) / (len(s) - 1), 3)
         w = width
-    svg.text(x, y, s, size, family=DISPLAY, fill=fill, anchor=anchor, spacing=spacing)
+    svg.text(x, y, s, size, family=DISPLAY, fill=fill, anchor=anchor, spacing=spacing,
+             thin=thin)
     return w
 
 # --- Format & grille (mm) -------------------------------------------------
@@ -63,6 +66,7 @@ BIG_CAP = 4.2                # tient dans une ligne (voir draw_row)
 BIG_W = max(tw(str(y), BIG_CAP / cap_ratio(DISPLAY), family=DISPLAY)
             for y in range(1920, 2030, 5))
 YEAR_X = M + BIG_W
+YEAR_THIN = 0.12             # les petites années sont amincies d'autant (mm)
 CH_X0 = YEAR_X + 2.5                     # graphique : 0 km
 CH_X1 = W - M - 80.0
 KM_MAX = 5600.0
@@ -705,8 +709,8 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
             svg.text(mx0, y2, mois, s_sub, fill=ACCENT, weight=700, halo=bg)
     else:
         # sur la ligne du vainqueur ; dessous, le mois (ligne basse sans mois : centrée)
-        svg.text(YEAR_X, yc if low and not mois else y1, str(race.year), s_main, weight=700,
-                 anchor="end")
+        disp(svg, YEAR_X, yc if low and not mois else y1, str(race.year), s_main * cap,
+             anchor="end", thin=(bg, YEAR_THIN))
         if mois:
             svg.text(YEAR_X, y2, mois, s_sub, fill=ACCENT, weight=700, anchor="end")
 
