@@ -107,6 +107,14 @@ LEGEND = [("win", "vainqueur"), ("nc", "non classée"), ("dnf", "abandon"),
           ("huile", "huile"), ("essence", "carburant"), ("elec", "électricité"),
           ("roue", "train roulant"), ("dsq", "disqualifiée")]
 
+BOX = 26                     # côté du cadre d'une icône, en unités
+# Demi-largeur des icônes plus étroites que les rondes (11.5), en unités
+HALF_W = {"nc": 8.5, "feu": 8.5, "eau": 8.5, "huile": 8.5, "essence": 8.5, "elec": 7.5}
+
+
+def half_width(key: str, size: float) -> float:
+    """Demi-largeur du dessin (sans contour) de l'icône `key`, de `size` mm de côté."""
+    return HALF_W.get(key, 11.5) * size / BOX
 
 
 def icon_symbols() -> str:
@@ -122,13 +130,17 @@ def icon_symbols() -> str:
     return "".join(out)
 
 
-def icon(key: str, x: float, y: float, size: float, halo: bool | float = False) -> str:
-    """Icône `key` centrée en (x, y), de `size` mm de côté ; avec `halo`, posée sur une
-    pastille blanche qui la détache de ce qu'elle recouvre (halo : True, ou son rayon en
-    côtés d'icône)."""
+def icon(key: str, x: float, y: float, size: float, edge: float = 0.0) -> str:
+    """Icône `key` centrée en (x, y), de `size` mm de côté ; avec `edge`, entourée d'un
+    contour blanc de `edge` mm qui suit sa silhouette et la détache de ce qu'elle recouvre
+    (les trous de l'icône sont blancs aussi)."""
     s = size
-    k = 0.58 if halo is True else halo           # rayon de la pastille, en côtés d'icône
-    bg = (f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{s * k:.2f}" fill="#ffffff"/>'
-          if halo else "")
+    bg = ""
+    if edge:
+        k = s / BOX
+        outline = ICONS[key][0][0].split("Z")[0] + "Z"      # premier tracé, sans ses trous
+        bg = (f'<path transform="translate({x:.2f} {y:.2f}) scale({k:.4f})" d="{outline}" '
+              f'fill="{WHITE}" stroke="{WHITE}" stroke-width="{2 * edge / k:.2f}" '
+              'stroke-linejoin="round"/>')
     return (bg + f'<use xlink:href="#ic-{key}" x="{x - s / 2:.2f}" y="{y - s / 2:.2f}" '
             f'width="{s:.2f}" height="{s:.2f}"/>')

@@ -17,7 +17,7 @@ from .data import Entry, Race, marque_of, surname
 from . import circuit
 from .faits import auto_tags, curated, extras
 from .flags import flag_symbols
-from .icons import GENERIC, GOLD, LEGEND, OF_LABEL, icon, icon_symbols
+from .icons import GENERIC, GOLD, LEGEND, OF_LABEL, half_width, icon, icon_symbols
 from .fonts import cap_ratio, font_face
 from .render import INK, SANS, Svg, nb, on_color, tw
 
@@ -169,13 +169,13 @@ def ink_on_light(c: str) -> str:
     return INK2 if c == OTHER else c
 
 
-BADGE = 0.95                 # taille des icônes (bord droit de la voiture), en mm
-WIN_BADGE = 2.5              # le trophée du vainqueur, en multiple d'une icône
+BADGE = 1.19                 # taille des icônes (bord droit de la voiture), en mm
+WIN_BADGE = 2.0              # le trophée du vainqueur, en multiple d'une icône
 WIN_RING = 0.26              # liseré or de sa pastille (1 px à 96 dpi), en mm
 WIN_EDGE = 0.26              # filet noir autour du liseré or (1 px à 96 dpi), en mm
 WIN_TILT = 15                # inclinaison du trophée, en degrés
 BADGE_IN = 0.1               # l'icône rentre d'autant dans sa voiture (mm)
-BADGE_HALO = 0.5             # rayon de sa pastille blanche, en côtés d'icône
+BADGE_EDGE = 0.12            # contour blanc de l'icône, qui suit sa silhouette (mm)
 
 
 def icon_of(e: Entry, winner: bool = False) -> str | None:
@@ -209,7 +209,7 @@ def badge(svg: Svg, x: float, y: float, key: str | None,
         svg.add(f'<g transform="rotate({WIN_TILT} {tx:.2f} {ty:.2f})">'
                 + icon(key, tx, ty, s) + "</g>")
         return
-    svg.add(icon(key, x + w / 2 - BADGE_IN, y - h / 4, s, halo=BADGE_HALO))
+    svg.add(icon(key, x + w / 2 - BADGE_IN, y - h / 4, s, edge=BADGE_EDGE))
 
 
 def trophy_at(x: float, y: float, size: tuple[float, float],
@@ -218,6 +218,12 @@ def trophy_at(x: float, y: float, size: tuple[float, float],
     sans sortir de la ligne row = (haut, bas)."""
     s = badge_size(size) * WIN_BADGE
     return x + size[0] / 2 + s * 0.5, min(max(y, row[0] + s / 2), row[1] - s / 2), s
+
+
+def badge_reach(key: str, size: tuple[float, float]) -> float:
+    """Du bord droit de la voiture au bord de l'icône, contour blanc compris (mm) ; de
+    l'autre côté, l'icône avance dans la voiture de 2 × BADGE_IN de plus."""
+    return half_width(key, badge_size(size)) + BADGE_EDGE - BADGE_IN
 
 
 def badge_size(size: tuple[float, float] = CAR) -> float:
@@ -245,11 +251,11 @@ def _code_cap() -> float:
 
 
 def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, float] = CAR,
-         winner: bool = False, with_badge: bool = True, left: bool = False,
+         winner: bool = False, with_badge: bool = True, left: str | None = None,
          part: str = "all") -> None:
     """Une voiture : rectangle arrondi, plein, au code du constructeur. Le vainqueur et
-    toute voiture non classée portent une icône (voir badge) ; avec left, le code est
-    calé à gauche, pour ne pas passer sous l'icône. part : « shape » (le rectangle
+    toute voiture non classée portent une icône (voir badge) ; avec left (la clé
+    de l'icône), le code est calé à gauche, pour ne pas passer sur l'icône. part : « shape » (le rectangle
     seul), « code » (le texte seul) ou « all »."""
     c = color(marque)
     w, h = size
@@ -262,8 +268,8 @@ def mark(svg: Svg, x: float, y: float, marque: str, k: str, size: tuple[float, f
     txt = on_color(c)
     cd = code(marque)
     pad = CODE_PAD
-    # avec icône : le texte s'arrête au bord de la pastille blanche (voir badge, icon)
-    room = (w / 2 - BADGE_IN - BADGE_HALO * badge_size(size)) - (x0 + pad - x) - 0.05 \
+    # avec icône : le texte s'arrête au contour blanc de l'icône (voir badge, icon)
+    room = w - pad - badge_reach(left, size) - 2 * BADGE_IN - 0.05 \
         if left else w - 2 * pad
     # 1 ou 2 lettres : capitales à CODE_CAP de la hauteur ; trop large, le code est serré
     # jusqu'à CODE_SX puis son corps diminue, sans descendre sous celui des codes de 3
@@ -609,7 +615,7 @@ def label_spot(g: Grid, cars: Cars, placed: list[Spot], e: Entry, x: float, cy: 
     ni au-dessous d'une étiquette déjà posée (le texte est plus haut qu'un étage)."""
     w = g.car[0]
     slot = slot_of(cy, g)
-    x0 = x + w / 2 + (badge_size(g.car) * BADGE_HALO - BADGE_IN + 0.15 if icon_of(e) else 0.35)
+    x0 = x + w / 2 + (badge_reach(icon_of(e), g.car) + 0.15 if icon_of(e) else 0.35)
     nxt = [xx for _, xx, c in cars if xx > x and slot_of(c, g) == slot]
     x1 = (min(nxt) - w / 2 - 0.4) if nxt else x_end - 1.5
     x2 = x0 + width
@@ -706,12 +712,12 @@ def draw_row(svg: Svg, y: float, g: Grid, race: Race, fact: str | None,
 
     # voitures, colonne par colonne de haut en bas ; le vainqueur par-dessus
     cars = stacks(race, g)
-    # puces, puis icônes par-dessus les voisines, puis codes par-dessus tout : la pastille
+    # puces, puis icônes par-dessus les voisines, puis codes par-dessus tout : l'icône
     # d'une voiture ne cache jamais le code de la suivante
     def chip(e, x, cy, part):
         m = race.marque if e is w else marque_of(e.chassis)
         mark(svg, x, y + cy, m, "cl" if e is w else kind(e), size=g.car, with_badge=False,
-             left=e is not w and icon_of(e) is not None, part=part)
+             left=None if e is w else icon_of(e), part=part)
     row = (y + 0.1, y + R - 0.1)
     for e, x, cy in cars:
         chip(e, x, cy, "shape")
